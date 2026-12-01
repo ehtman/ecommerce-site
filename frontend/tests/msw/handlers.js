@@ -22,6 +22,7 @@ import {
   unverifiedCustomer,
 } from './fixtures';
 import { accountHandlers } from './handlers/account'; // branch 12: profile, password, addresses
+import { catalogHandlers } from './handlers/catalog'; // branch 13: categories + products
 
 // Full URL of an endpoint, e.g. url('/auth/login') → http://localhost:5000/api/auth/login
 export const url = (path) => `${API_URL}${path}`;
@@ -124,4 +125,5 @@ export const handlers = [
   }),
 
   ...accountHandlers(),
+  ...catalogHandlers, // branch 13
 ];
