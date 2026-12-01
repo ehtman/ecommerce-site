@@ -35,7 +35,7 @@ describe('ProductDetailPage', () => {
     expect(screen.getByRole('cell', { name: 'Cotton' })).toBeInTheDocument();
   });
 
-  it('limits the quantity to the stock (3) and keeps cart/wishlist disabled until branch 14', async () => {
+  it('limits the quantity to the stock (3) and offers cart + wishlist (branch 14)', async () => {
     const { user } = renderApp('/product/running-shoe');
     await screen.findByRole('heading', { level: 1, name: 'Running Shoe' });
     expect(quantity()).toHaveTextContent('1');
@@ -46,8 +46,10 @@ describe('ProductDetailPage', () => {
     expect(increase()).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Decrease quantity' }));
     expect(quantity()).toHaveTextContent('2');
-    expect(screen.getByRole('button', { name: /add to cart/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Add to wishlist' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /add to cart/i })).toBeEnabled();
+    const heart = screen.getByRole('button', { name: 'Save to wishlist' });
+    expect(heart).toBeEnabled();
+    expect(heart).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('never allows more than 10, even with plenty of stock (BR-04)', async () => {

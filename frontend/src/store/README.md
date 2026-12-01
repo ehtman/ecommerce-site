@@ -9,3 +9,5 @@ Global state with Redux Toolkit. Concept: [05 – Redux Toolkit](../../docs/conc
 
 State shape in branch 11: `{ auth: { user, token, status }, ui: { mobileMenuOpen } }`.
 Branch 13 adds `category: { list, status }` and `ui.filterDrawerOpen`.
+
+Branch 14 adds `cart` (the server's cart + `status`, `error`, `updating`) and `wishlist` (`productIds`, `items`, `status`, `updating`). See [docs/modules/14-cart-wishlist.md](../../docs/modules/14-cart-wishlist.md#state-shape).
