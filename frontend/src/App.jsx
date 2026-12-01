@@ -2,8 +2,9 @@
  * src/App.jsx – the root component: start-up work + routes + toast messages.
  *
  * WHAT: 1) On start, if a token was saved, ask the server who it belongs to (GET /auth/me).
- *       2) Render the page that matches the URL (AppRoutes).
- *       3) Render <Toaster/>, the place where toast pop-ups appear.
+ *       2) As soon as we know a CUSTOMER is logged in, load their cart and wishlist (branch 14).
+ *       3) Render the page that matches the URL (AppRoutes).
+ *       4) Render <Toaster/>, the place where toast pop-ups appear.
  * WHY HERE? App is rendered once and stays for the whole visit, so "on start" work goes here.
  * WHERE: main.jsx → App → AppRoutes → layouts → pages
  */
@@ -11,8 +12,11 @@ import { Suspense, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Toaster } from '@/components/ui/sonner';
 import AppRoutes from './routes/AppRoutes';
-import { fetchMe, selectAuthStatus } from './store/slices/authSlice';
+import { fetchMe, selectAuthStatus, selectCurrentUser } from './store/slices/authSlice';
+import { fetchCart } from './store/slices/cartSlice';
+import { fetchWishlist } from './store/slices/wishlistSlice';
 import { FullPageSpinner } from './components/common/Spinner';
+import { ROLES } from './utils/constants';
 
 export default function App() {
   const dispatch = useDispatch();
@@ -26,6 +30,19 @@ export default function App() {
   useEffect(() => {
     if (isChecking) dispatch(fetchMe());
   }, [isChecking, dispatch]);
+
+  // Branch 14: load the cart + wishlist when a customer logs in (or after a reload, once
+  // fetchMe knows the user). We depend on the user's ID, not the whole user object, so
+  // editing the profile does not reload the cart. Guests and admins have no cart (the server
+  // answers 403 to admins), so nothing is loaded for them. On logout the slices reset
+  // themselves (they listen to the `logout` action).
+  const user = useSelector(selectCurrentUser);
+  const customerId = user?.role === ROLES.CUSTOMER ? user._id : null;
+  useEffect(() => {
+    if (!customerId) return;
+    dispatch(fetchCart());
+    dispatch(fetchWishlist());
+  }, [customerId, dispatch]);
 
   return (
     <>

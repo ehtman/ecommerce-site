@@ -7,7 +7,9 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **a11y**                         | "Accessibility" (a + 11 letters + y). Making the UI usable with a keyboard, screen reader, zoom…              |
 | **action** (Redux)               | A plain object describing what happened: `{ type: 'auth/logout' }`                                            |
 | **ARIA**                         | HTML attributes (`aria-label`, `aria-invalid`, `role`) that describe UI to assistive technology               |
+| **async thunk**                  | A Redux action creator for async work; dispatches `pending`, `fulfilled`, `rejected` (`createAsyncThunk`)     |
 | **Axios**                        | A library for sending HTTP requests                                                                           |
+| **badge**                        | The small count bubble on an icon (cart and wishlist counts in the Navbar)                                    |
 | **bundle**                       | The few JS/CSS files Vite builds from all our source files                                                    |
 | **code splitting**               | Putting rarely used code (admin pages) in separate files loaded on demand (`lazy`)                            |
 | **component**                    | A function that returns JSX; the building block of a React UI                                                 |
@@ -52,6 +54,7 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **skeleton screen**              | Grey placeholder shapes shown while content loads                                                             |
 | **slice**                        | One part of the Redux state with its reducers and actions (`authSlice`)                                       |
 | **slug**                         | A readable, URL-safe name (`cotton-t-shirt`) used in `/product/:slug`                                         |
+| **source of truth**              | The one place whose data wins; for the cart it is the server                                                  |
 | **SPA**                          | Single Page Application: one HTML page, JS swaps the content                                                  |
 | **stale response**               | An answer that arrives after the page no longer wants it (ignored with an `ignore` flag in the effect)        |
 | **state**                        | A component's (or the store's) memory that triggers re-renders when changed                                   |
