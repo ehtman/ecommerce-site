@@ -1,0 +1,6 @@
+# Husky pre-commit hook: runs automatically before every `git commit`.
+# If anything fails, the commit is cancelled, so broken code never gets saved.
+# 1) Lint + format only the files you staged (fast)
+npx lint-staged
+# 2) Run the whole test suite (Vitest + Testing Library + MSW)
+npm test --silent

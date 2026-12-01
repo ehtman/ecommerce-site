@@ -1,37 +1,81 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-import Home from "@/pages/Home";
-import Login from "@/pages/auth/Login";
-import Register from "@/pages/auth/Register";
-import ForgotPassword from "@/pages/auth/ForgotPassword";
-import ResetPassword from "@/pages/auth/ResetPassword";
-import Profile from "@/pages/profile/Profile";
-import EditProfile from "@/pages/profile/EditProfile";
-import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import GuestRoute from "@/components/auth/GuestRoute";
-import Shop from "@/pages/Shop";
-import ProductDetails from "@/pages/ProductDetails";
+/**
+ * src/routes/AppRoutes.jsx – the URL map of the whole client: which URL shows which page.
+ *
+ * WHAT: React Router compares the browser URL with these <Route path>s and renders the match.
+ * HOW TO READ IT: routes are NESTED. A parent route without a `path` (a "layout route" or a
+ *       guard) renders first and shows its matching child through <Outlet/>. For example
+ *       /account/profile = MainLayout → ProtectedRoute → AccountLayout → ProfilePage.
+ * WHERE: main.jsx (<BrowserRouter>) → App.jsx → THIS FILE → layouts → pages
+ * SEE: docs/concepts/04-routing-and-guards.md and the routes table in
+ *      docs/modules/11-foundation-auth.md
+ */
+import { lazy } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import MainLayout from '../layouts/MainLayout';
+import AccountLayout from '../layouts/AccountLayout';
+import AdminLayout from '../layouts/AdminLayout';
+import { AdminRoute, GuestRoute, ProtectedRoute } from './guards';
 
+// Public pages
+import HomePage from '../pages/public/HomePage';
+import LoginPage from '../pages/public/LoginPage';
+import RegisterPage from '../pages/public/RegisterPage';
+import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from '../pages/public/EmailPages';
+import NotFoundPage from '../pages/public/NotFoundPage';
 
+// Customer pages
+import ProfilePage from '../pages/customer/ProfilePage';
 
-
+// Admin pages are LAZY-LOADED ("code splitting"): `lazy(() => import(...))` puts them in a
+// separate JavaScript file that the browser downloads only when an admin page is opened.
+// Customers never download admin code, so the store loads faster for them.
+// A lazy component must be inside <Suspense> (App.jsx / AdminLayout), which shows a
+// spinner while the file downloads.
+const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage'));
+const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      {/* ---------- The store: Navbar + Footer around every page ---------- */}
+      <Route element={<MainLayout />}>
+        <Route path="/" element={<HomePage />} />
+        {/* Links from emails land here; they work logged in or out */}
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+        {/* Only for visitors who are NOT logged in */}
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+
+        {/* Only for logged-in customers */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/account" element={<AccountLayout />}>
+            {/* /account → /account/profile, so the Profile tab is highlighted */}
+            <Route index element={<Navigate to="profile" replace />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
+        </Route>
+
+        {/* path="*" matches anything not matched above → 404 page */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      {/* ---------- Admin: its own full-screen login and layout ---------- */}
       <Route element={<GuestRoute />}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/admin/login" element={<AdminLoginPage />} />
       </Route>
-      <Route element={<ProtectedRoute />}>
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/profile/edit" element={<EditProfile />} />
+
+      <Route element={<AdminRoute />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          {/* Unknown admin URLs (or pages from later branches) → 404 inside the admin frame */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-      <Route path="/shop" element={<Shop />} />
-      <Route path="/product/:slug" element={<ProductDetails />} />
     </Routes>
   );
 }
