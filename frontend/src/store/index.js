@@ -14,6 +14,8 @@ import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
 import uiReducer from './slices/uiSlice';
 import categoryReducer from './slices/categorySlice';
+import cartReducer from './slices/cartSlice'; // branch 14
+import wishlistReducer from './slices/wishlistSlice'; // branch 14
 import { clearToken, saveToken } from '../utils/storage';
 
 /**
@@ -41,6 +43,8 @@ export function setupStore(preloadedState) {
       auth: authReducer,
       ui: uiReducer,
       category: categoryReducer, // branch 13: { list, status } – shared product categories
+      cart: cartReducer, // branch 14: the server's cart (items + totals)
+      wishlist: wishlistReducer, // branch 14: saved product ids + cards
     },
     preloadedState, // undefined → each slice uses its own initial state
   });

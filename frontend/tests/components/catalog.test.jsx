@@ -140,7 +140,11 @@ describe('ProductCard', () => {
 
   it('shows "Out of stock" and copes with a product without brand or images', () => {
     renderWithProviders(<ProductCard product={{ ...leatherBoot, brand: '', images: [] }} />);
-    expect(screen.getByText('Out of stock')).toBeInTheDocument();
+    // the red tag on the image + the disabled cart button (branch 14) both say it
+    expect(screen.getAllByText('Out of stock')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: `${leatherBoot.name} is out of stock` }),
+    ).toBeDisabled();
     expect(screen.queryByText('Bata')).not.toBeInTheDocument();
   });
 });
