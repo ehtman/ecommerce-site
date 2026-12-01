@@ -1,8 +1,12 @@
 import { cn } from 'cn';
+import { Slot } from 'radix-ui';
 
-function Card({ className, ...props }) {
+// asChild (our addition, like shadcn's Button): <Card asChild><article>…</article></Card>
+// gives the card look to another element (an <article>, <li> or <form>).
+function Card({ className, asChild = false, ...props }) {
+  const Comp = asChild ? Slot.Root : 'div';
   return (
-    <div
+    <Comp
       data-slot="card"
       className={cn(
         'flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm',

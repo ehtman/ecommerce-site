@@ -1,11 +1,13 @@
 /**
  * src/components/layout/Navbar.jsx – the top bar on every store page.
  *
- * WHAT: Logo, account menu (or Login/Register for guests) and a mobile menu drawer.
+ * WHAT: Logo, "Shop" link (branch 13), account menu (or Login/Register for guests) and a
+ *       mobile menu drawer.
  * WHY:  It reacts to WHO is logged in: it reads the user from the Redux store with
  *       useSelector, so it re-renders by itself the moment someone logs in or out.
  * USED BY: layouts/MainLayout.jsx.
- * LATER BRANCHES ADD: categories menu + search (13), cart/wishlist icons with counts (14).
+ * LATER BRANCHES ADD: cart/wishlist icons with counts (14). (The product search box lives on
+ *       the shop page, pages/public/ShopPage.jsx, not in the Navbar.)
  *
  * UI: shadcn/ui DropdownMenu (account menu) and Sheet (mobile drawer), both on Radix:
  *     keyboard support, focus handling and aria-expanded come for free.
@@ -70,6 +72,13 @@ export default function Navbar() {
         <Link to="/" className="text-xl font-bold text-primary">
           ShopEase
         </Link>
+        {/* Branch 13: the catalog (hidden on phones: it is in the drawer) */}
+        <Link
+          to="/shop"
+          className={cn(buttonVariants({ variant: 'ghost' }), 'hidden md:inline-flex')}
+        >
+          Shop
+        </Link>
 
         <div className="ml-auto flex items-center gap-1">
           {user ? (
@@ -133,6 +142,9 @@ export default function Navbar() {
             </div>
             <Link to="/" onClick={closeMobile} className={cn(drawerLink, 'font-medium')}>
               Home
+            </Link>
+            <Link to="/shop" onClick={closeMobile} className={cn(drawerLink, 'font-medium')}>
+              Shop
             </Link>
             <Separator className="my-3" />
             {user ? (

@@ -8,3 +8,4 @@ Global state with Redux Toolkit. Concept: [05 – Redux Toolkit](../../docs/conc
 | [`slices/`](slices/README.md) | One file per slice of state                                                                                                                                      |
 
 State shape in branch 11: `{ auth: { user, token, status }, ui: { mobileMenuOpen } }`.
+Branch 13 adds `category: { list, status }` and `ui.filterDrawerOpen`.

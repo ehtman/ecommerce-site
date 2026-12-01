@@ -20,6 +20,7 @@ flowchart LR
 | [`routes/`](routes/README.md)         | URL → page map and route guards                                                  |
 | [`layouts/`](layouts/README.md)       | Frames around pages (store, account, admin)                                      |
 | [`components/`](components/README.md) | Reusable UI building blocks                                                      |
+| [`hooks/`](hooks/README.md)           | Custom hooks: `useDebounce`, `useDebouncedParam` (branch 13)                     |
 | [`pages/`](pages/README.md)           | One component per screen                                                         |
 | [`utils/`](utils/README.md)           | Plain JavaScript helpers: constants, validation, formatting, storage             |
 | [`styles/`](styles/README.md)         | Tailwind CSS entry and design tokens                                             |

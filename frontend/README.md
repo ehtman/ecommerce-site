@@ -19,7 +19,7 @@ Every step is a git **branch**. Each branch holds everything from the step befor
 | --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | 11  | `main`               | Foundation (Vite, Tailwind, Axios, Redux, Router, guards, layouts, common components) + auth pages (login, register, admin login, verify email, forgot/reset password, Google button) | ✅ done    |
 | 12  | `12-account`         | Account pages: profile editing, change password, saved addresses                                                                                                                      | ✅ done    |
-| 13  | `13-catalog`         | Categories, products, shop page with filters, product page                                                                                                                            | ⏳ planned |
+| 13  | `13-catalog`         | Categories, products, shop page with filters, product page                                                                                                                            | ✅ done    |
 | 14  | `14-cart-wishlist`   | Cart and wishlist pages, counts in the Navbar                                                                                                                                         | ⏳ planned |
 | 15  | `15-checkout-orders` | Checkout (coupons, cash on delivery / Stripe card), orders pages                                                                                                                      | ⏳ planned |
 | 16  | `16-reviews`         | Product reviews UI                                                                                                                                                                    | ⏳ planned |
@@ -83,19 +83,19 @@ Log in as the seeded admin at **http://localhost:5173/admin/login** (`admin@shop
 
 ## Tech stack
 
-| Concern                 | Library                                         | Concept doc                                                                                                                                        |
-| ----------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build tool + dev server | Vite 8                                          | [01 How a SPA works](docs/concepts/01-how-a-spa-works.md)                                                                                          |
-| UI                      | React 19                                        | [02 Components, props, state](docs/concepts/02-react-components-props-state.md), [03 Hooks](docs/concepts/03-hooks.md)                             |
-| Routing                 | React Router 7                                  | [04 Routing and guards](docs/concepts/04-routing-and-guards.md)                                                                                    |
-| Global state            | Redux Toolkit + React Redux                     | [05 Redux Toolkit](docs/concepts/05-redux-toolkit-state.md)                                                                                        |
-| HTTP                    | Axios                                           | [06 Talking to the API](docs/concepts/06-talking-to-the-api-axios.md)                                                                              |
-| Forms + validation      | React Hook Form + Zod                           | [07 Forms and validation](docs/concepts/07-forms-and-validation-rhf-zod.md), [11 Form state](docs/concepts/11-form-state-and-update-strategies.md) |
-| Styling                 | Tailwind CSS v4, lucide-react icons             | [08 Styling with Tailwind](docs/concepts/08-styling-tailwind.md)                                                                                   |
-| Notifications           | react-hot-toast                                 |                                                                                                                                                    |
-| Google sign-in          | @react-oauth/google                             |                                                                                                                                                    |
-| Tests                   | Vitest, Testing Library, user-event, jsdom, MSW | [09 Frontend testing](docs/concepts/09-frontend-testing.md)                                                                                        |
-| Security                |                                                 | [10 Frontend security](docs/concepts/10-frontend-security.md)                                                                                      |
+| Concern                 | Library                                         | Concept doc                                                                                                                                              |
+| ----------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build tool + dev server | Vite 8                                          | [01 How a SPA works](docs/concepts/01-how-a-spa-works.md)                                                                                                |
+| UI                      | React 19                                        | [02 Components, props, state](docs/concepts/02-react-components-props-state.md), [03 Hooks](docs/concepts/03-hooks.md)                                   |
+| Routing                 | React Router 7                                  | [04 Routing and guards](docs/concepts/04-routing-and-guards.md), [12 URL as state](docs/concepts/12-url-state-and-debouncing.md)                         |
+| Global state            | Redux Toolkit + React Redux                     | [05 Redux Toolkit](docs/concepts/05-redux-toolkit-state.md)                                                                                              |
+| HTTP                    | Axios                                           | [06 Talking to the API](docs/concepts/06-talking-to-the-api-axios.md), [13 Data fetching and UI states](docs/concepts/13-data-fetching-and-ui-states.md) |
+| Forms + validation      | React Hook Form + Zod                           | [07 Forms and validation](docs/concepts/07-forms-and-validation-rhf-zod.md), [11 Form state](docs/concepts/11-form-state-and-update-strategies.md)       |
+| Styling                 | Tailwind CSS v4, lucide-react icons             | [08 Styling with Tailwind](docs/concepts/08-styling-tailwind.md)                                                                                         |
+| Notifications           | react-hot-toast                                 |                                                                                                                                                          |
+| Google sign-in          | @react-oauth/google                             |                                                                                                                                                          |
+| Tests                   | Vitest, Testing Library, user-event, jsdom, MSW | [09 Frontend testing](docs/concepts/09-frontend-testing.md)                                                                                              |
+| Security                |                                                 | [10 Frontend security](docs/concepts/10-frontend-security.md)                                                                                            |
 
 ---
 
@@ -116,6 +116,8 @@ Log in as the seeded admin at **http://localhost:5173/admin/login** (`admin@shop
 9. [Frontend testing](docs/concepts/09-frontend-testing.md)
 10. [Frontend security](docs/concepts/10-frontend-security.md)
 11. [Form state and update strategies](docs/concepts/11-form-state-and-update-strategies.md)
+12. [The URL as state, and debouncing](docs/concepts/12-url-state-and-debouncing.md)
+13. [Data fetching, loading/error/empty states and pagination UX](docs/concepts/13-data-fetching-and-ui-states.md)
 
 - [Glossary](docs/concepts/glossary.md)
 
@@ -124,11 +126,13 @@ Log in as the seeded admin at **http://localhost:5173/admin/login** (`admin@shop
 - [How to think about any frontend module](docs/mind-maps/00-how-to-think-frontend.md)
 - [11 – Foundation + auth](docs/mind-maps/11-foundation-auth.md)
 - [12 – Account](docs/mind-maps/12-account.md)
+- [13 – Catalog](docs/mind-maps/13-catalog.md)
 
 **Modules**
 
 - [11 – Foundation + auth](docs/modules/11-foundation-auth.md)
 - [12 – Account](docs/modules/12-account.md)
+- [13 – Catalog](docs/modules/13-catalog.md)
 
 **Guides**
 

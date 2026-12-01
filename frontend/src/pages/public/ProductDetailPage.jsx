@@ -1,0 +1,271 @@
+/**
+ * src/pages/public/ProductDetailPage.jsx – one product (/product/:slug).
+ *
+ * WHAT: Image gallery, brand, name, rating, price, stock status, a quantity selector, the
+ *       description and specifications, a reviews placeholder and "You may also like".
+ * DATA: GET /api/products/:slug (the slug comes from the URL via useParams), then
+ *       GET /api/products?category=<its category>&limit=5 for related products.
+ * UI STATES: loading (skeleton) → not found (404) / error (Try again) → the product.
+ * KEY TRICK: the details are a separate component rendered with key={product._id}. When you
+ *       open ANOTHER product (e.g. from "You may also like"), the key changes, so React
+ *       throws the old component away and starts a fresh one: the chosen image and quantity
+ *       reset to the defaults without any extra code.
+ * USED BY: routes/AppRoutes.jsx (public route /product/:slug); ProductCard links here.
+ * LATER: branch 14 enables "Add to cart" and the wishlist button, branch 16 adds reviews.
+ */
+import { useEffect, useState } from 'react';
+import { cn } from 'cn';
+import { Card } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
+import { Link, useParams } from 'react-router-dom';
+import { Heart, PackageX, ShoppingCart } from 'lucide-react';
+import { productApi } from '../../api/productApi';
+import { thumb } from '../../utils/format';
+import { LOW_STOCK, MAX_CART_QTY } from '../../utils/constants';
+import PriceTag from '../../components/common/PriceTag';
+import RatingStars from '../../components/common/RatingStars';
+import QuantitySelector from '../../components/common/QuantitySelector';
+import Button from '../../components/common/Button';
+import Skeleton from '../../components/common/Skeleton';
+import EmptyState from '../../components/common/EmptyState';
+import ProductGrid from '../../components/product/ProductGrid';
+
+// "In stock" (green), "Only 3 left" (amber) or "Out of stock" (red)
+function StockStatus({ stock }) {
+  if (stock <= 0) return <p className="mt-3 text-sm font-semibold text-danger">Out of stock</p>;
+  if (stock <= LOW_STOCK)
+    return <p className="mt-3 text-sm font-semibold text-warning">Only {stock} left</p>;
+  return <p className="mt-3 text-sm font-semibold text-success">In stock</p>;
+}
+
+// Everything about ONE loaded product. Its local state (image, quantity) belongs to it.
+function ProductDetails({ product }) {
+  const [activeImage, setActiveImage] = useState(0);
+  const [qty, setQty] = useState(1);
+
+  const outOfStock = product.stock <= 0;
+  // BR-04: at most 10 per cart line, and never more than what is in stock
+  const maxQty = Math.min(MAX_CART_QTY, product.stock);
+  const images = product.images || [];
+
+  return (
+    <>
+      <nav className="mb-4 text-sm text-gray-500" aria-label="Breadcrumb">
+        <Link to="/" className="hover:text-primary">
+          Home
+        </Link>{' '}
+        /{' '}
+        {product.category && (
+          <>
+            <Link to={`/shop?category=${product.category.slug}`} className="hover:text-primary">
+              {product.category.name}
+            </Link>{' '}
+            /{' '}
+          </>
+        )}
+        <span className="text-gray-700">{product.name}</span>
+      </nav>
+
+      <div className="grid gap-8 md:grid-cols-2">
+        {/* ---- Gallery: one big image + small buttons to switch ---- */}
+        <div>
+          <Card className="aspect-square gap-0 overflow-hidden py-0">
+            <img
+              src={thumb(images[activeImage]?.url, 900)}
+              alt={product.name}
+              className="h-full w-full object-cover"
+            />
+          </Card>
+          {images.length > 1 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {images.map((img, i) => (
+                <button
+                  key={img._id || img.publicId || img.url}
+                  type="button"
+                  onClick={() => setActiveImage(i)}
+                  aria-label={`Show image ${i + 1}`}
+                  aria-pressed={i === activeImage}
+                  className={cn(
+                    'h-16 w-16 overflow-hidden rounded-lg border-2 transition-colors',
+                    i === activeImage ? 'border-primary' : 'border-transparent hover:border-input',
+                  )}
+                >
+                  <img src={thumb(img.url, 120)} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ---- Information and buying ---- */}
+        <div>
+          {product.brand && (
+            <p className="text-sm tracking-wide text-gray-500 uppercase">{product.brand}</p>
+          )}
+          <h1 className="mt-1 text-2xl sm:text-3xl">{product.name}</h1>
+          <div className="mt-2">
+            <RatingStars value={product.ratingAverage} count={product.ratingCount} />
+          </div>
+          <div className="mt-4">
+            <PriceTag price={product.price} compareAtPrice={product.compareAtPrice} large />
+          </div>
+          <StockStatus stock={product.stock} />
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {/* No quantity to choose when nothing is in stock */}
+            {!outOfStock && <QuantitySelector value={qty} max={maxQty} onChange={setQty} />}
+            {/* Branch 14: enable this button – dispatch(addToCart({ productId: product._id,
+                quantity: qty })) for logged-in customers, send guests to /login first. */}
+            <Button disabled title="The cart arrives in branch 14">
+              <ShoppingCart size={18} aria-hidden="true" />{' '}
+              {outOfStock ? 'Out of stock' : 'Add to cart'}
+            </Button>
+            {/* Branch 14: enable this button – toggle the product in the wishlist. */}
+            <Button
+              variant="secondary"
+              disabled
+              aria-label="Add to wishlist"
+              title="The wishlist arrives in branch 14"
+            >
+              <Heart size={18} aria-hidden="true" />
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-gray-500">Cart and wishlist open in the next update.</p>
+
+          <div className="mt-8">
+            <h2 className="mb-2 text-lg">Description</h2>
+            {/* whitespace-pre-line keeps the line breaks the admin typed */}
+            <p className="leading-relaxed whitespace-pre-line text-gray-700">
+              {product.description}
+            </p>
+          </div>
+
+          {product.specifications?.length > 0 && (
+            <div className="mt-6">
+              <h2 className="mb-2 text-lg">Specifications</h2>
+              <Table>
+                <TableBody>
+                  {product.specifications.map((s) => (
+                    <TableRow key={s.key}>
+                      <TableHead scope="row" className="w-1/3 font-normal text-muted-foreground">
+                        {s.key}
+                      </TableHead>
+                      <TableCell className="whitespace-normal">{s.value}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Branch 16: replace this placeholder with <ReviewSection product={product} />
+          (list of reviews + "write a review" for customers who bought the product). */}
+      <section className="mt-12" aria-labelledby="reviews-heading">
+        <h2 id="reviews-heading" className="mb-3">
+          Reviews
+        </h2>
+        <Card className="gap-0 p-5 text-sm text-muted-foreground">
+          <RatingStars value={product.ratingAverage} count={product.ratingCount} />
+          <p className="mt-2">Customer reviews are coming soon.</p>
+        </Card>
+      </section>
+    </>
+  );
+}
+
+export default function ProductDetailPage() {
+  // useParams reads the :slug part of the route path /product/:slug
+  const { slug } = useParams();
+  const [attempt, setAttempt] = useState(0); // "Try again" bumps it to reload
+  const requestKey = `${slug}#${attempt}`;
+  // Same "which request is this the answer to?" pattern as ShopPage (see the concept doc 13)
+  const [result, setResult] = useState({ key: null, product: null, error: null });
+  const [related, setRelated] = useState({ slug: null, list: [] });
+
+  useEffect(() => {
+    let ignore = false;
+    const key = `${slug}#${attempt}`;
+    productApi
+      .getBySlug(slug)
+      .then((res) => {
+        if (ignore) return;
+        const product = res.data;
+        setResult({ key, product, error: null });
+        // Related products: same category, without this one (ask for 5, keep 4)
+        if (!product.category?.slug) return;
+        productApi
+          .list({ category: product.category.slug, limit: 5 })
+          .then((list) => {
+            if (!ignore)
+              setRelated({ slug, list: list.data.filter((p) => p.slug !== slug).slice(0, 4) });
+          })
+          .catch(() => {}); // "You may also like" is optional: no error message
+      })
+      .catch((err) => {
+        if (!ignore) setResult({ key, product: null, error: err });
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [slug, attempt]);
+
+  // ---- Loading: the page's shape in grey ----
+  if (result.key !== requestKey) {
+    return (
+      <div className="container-page py-8" aria-busy="true" data-testid="product-skeleton">
+        <div className="grid gap-8 md:grid-cols-2">
+          <Skeleton className="aspect-square" />
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-6 w-1/3" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-11 w-48" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Not found (404) or another error ----
+  if (result.error) {
+    const notFound = result.error.status === 404;
+    return (
+      <div className="container-page py-16">
+        <EmptyState
+          icon={PackageX}
+          title={notFound ? 'Product not found' : 'Could not load this product'}
+          message={
+            notFound
+              ? 'This product does not exist or is no longer available.'
+              : result.error.message
+          }
+          action={
+            notFound ? (
+              <Link to="/shop" className="link">
+                Back to shop
+              </Link>
+            ) : (
+              <Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+            )
+          }
+        />
+      </div>
+    );
+  }
+
+  const relatedProducts = related.slug === slug ? related.list : [];
+  return (
+    <div className="container-page py-8">
+      <ProductDetails key={result.product._id} product={result.product} />
+
+      {relatedProducts.length > 0 && (
+        <section className="mt-12">
+          <h2 className="mb-5">You may also like</h2>
+          <ProductGrid products={relatedProducts} />
+        </section>
+      )}
+    </div>
+  );
+}

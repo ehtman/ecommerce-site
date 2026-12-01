@@ -22,6 +22,8 @@ import LoginPage from '../pages/public/LoginPage';
 import RegisterPage from '../pages/public/RegisterPage';
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from '../pages/public/EmailPages';
 import NotFoundPage from '../pages/public/NotFoundPage';
+import ShopPage from '../pages/public/ShopPage';
+import ProductDetailPage from '../pages/public/ProductDetailPage';
 
 // Customer pages
 import ProfilePage from '../pages/customer/ProfilePage';
@@ -41,6 +43,10 @@ export default function AppRoutes() {
       {/* ---------- The store: Navbar + Footer around every page ---------- */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
+        {/* Catalog (branch 13): open to everyone. Filters live in the query string (/shop?page=2),
+            the product in a URL PARAMETER: ":slug" matches any text and useParams() reads it. */}
+        <Route path="/shop" element={<ShopPage />} />
+        <Route path="/product/:slug" element={<ProductDetailPage />} />
         {/* Links from emails land here; they work logged in or out */}
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
