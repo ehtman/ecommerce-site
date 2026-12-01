@@ -6,7 +6,7 @@
  * RETURNS: thanks to the response interceptor (api/axios.js) every function resolves to the
  *          envelope { success, message, data, meta? } or rejects with { status, message, errors }.
  * USED BY: pages/public/HomePage, ShopPage, ProductDetailPage.
- * BRANCH 16: `reviewApi` (below). LATER: branch 17 adds the admin product calls (adminApi.js).
+ * BRANCH 16: `reviewApi` (below). The admin product calls live in adminApi.js (branch 17).
  */
 import api from './axios';
 

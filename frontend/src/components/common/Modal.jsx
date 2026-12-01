@@ -11,7 +11,8 @@
  *       from screen readers while a dialog is open. Our dialogs sometimes stay open to show
  *       an error next to the page behind them (e.g. a failed delete keeps the address card
  *       and the dialog), so we keep this small hand-made version with shadcn's look.
- * USED BY: profile (log out), address delete, order cancel, admin forms…
+ * USED BY: ProfilePage (log out), AddressesPage, CartPage, CheckoutPage, order pages,
+ *          ReviewSection and the admin pages (forms and "are you sure?" dialogs).
  */
 import { useEffect, useId } from 'react';
 import { XIcon } from 'lucide-react';

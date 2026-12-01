@@ -5,20 +5,45 @@
  * WHY:  Admins work in a "back office". A different layout makes it obvious where you are.
  *       <Suspense> shows a spinner while a lazy-loaded admin page is still downloading.
  * USED BY: routes/AppRoutes.jsx (behind AdminRoute).
- * MINIMAL SHELL: only the Dashboard link exists in branch 11. Branch 17 adds Products,
- *       Categories, Inventory, Orders, Customers, Reviews, Coupons and Reports to LINKS.
+ * NAVIGATION (branch 17): the sidebar is DATA-DRIVEN. Each entry of LINKS becomes one
+ *       <NavLink>; adding an admin page = adding one line here (and its route).
+ *       NavLink gives the link of the current section the "active" look automatically.
  */
 import { cn } from 'cn';
 import { Button as UIButton } from '@/components/ui/button';
 import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import {
+  BarChart3,
+  Boxes,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Package,
+  Tags,
+  TicketPercent,
+  Users,
+  X,
+} from 'lucide-react';
 import { logoutUser, selectCurrentUser } from '../store/slices/authSlice';
 import { FullPageSpinner } from '../components/common/Spinner';
 
 // `end: true` → "/admin" is active ONLY on exactly /admin, not on /admin/products too
-const LINKS = [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true }];
+// Without `end`, /admin/products stays active on /admin/products/new and /admin/products/:id/edit
+const LINKS = [
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/products', label: 'Products', icon: Package },
+  { to: '/admin/categories', label: 'Categories', icon: Tags },
+  { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
+  { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
+  { to: '/admin/customers', label: 'Customers', icon: Users },
+  { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
+  { to: '/admin/coupons', label: 'Coupons', icon: TicketPercent },
+  { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+];
 
 export default function AdminLayout() {
   const [open, setOpen] = useState(false); // sidebar open on small screens?

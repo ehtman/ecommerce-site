@@ -2,6 +2,32 @@
 
 All notable changes, one section per learning branch. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## [17] Admin panel – branch `17-admin`
+
+### Added
+
+- Admin dashboard with KPI cards, revenue line chart and orders-by-status donut (recharts), recent orders and top products
+- Products: searchable/filterable table, create/edit form with image upload (multipart, progress, drag & drop) and specifications, delete
+- Categories (two-level tree), Inventory (stock adjust with reason + history), Orders (status tabs, filters) and Order detail (only valid next statuses, tracking number, cancel reason)
+- Customers + detail (activate/deactivate), Reviews moderation (hide/show/delete), Coupons CRUD, Sales report with CSV export
+- Every admin page lazy-loaded behind AdminRoute; full admin sidebar
+- `useRequest` hook, `DataTable`/`StatCard`/`PageHeader`/`LoadError`, `ImageUploader`
+- `recharts` dependency (dashboard and report charts); `vite.config.js` pre-bundles it for Vitest (`test.deps.optimizer`) so lazy admin pages load fast in tests.
+- `ORDER_TRANSITIONS` (utils/constants.js) and coupon colours in `StatusBadge`.
+- Tests: 144 new (589 total), coverage ~99% lines. Docs: module 17 guide, mind map 17, concepts 18 (code splitting and lazy loading) and 19 (data tables, admin UX and charts).
+
+### Changed – UI on shadcn/ui
+
+- Admin `DataTable` on the shadcn `Table` inside a `Card`; `StatCard`, `LoadError`, order/customer details, product form sections and charts on shadcn `Card`; admin filters on shadcn Input and NativeSelect; row actions as shadcn ghost icon buttons. Charts stay Recharts. Tests: the jsdom `ResizeObserver` stand-in reports a size so Recharts can draw.
+
+### Differences from the reference client
+
+- Race-safe `useRequest` loading (derived loading, ignores outdated answers, `reload()`) instead of `useEffect` + `setLoading(true)`.
+- Inline load errors with "Try again" (`LoadError`); the product edit form does not send `stock` (stock changes only through Inventory, with history).
+- React Hook Form + Zod for the stock dialog; `couponSchema` also checks "expiry on or after start"; extra accessible names (per-row buttons, table captions, labelled charts).
+- The branch 11 placeholder `AdminDashboardPage` is replaced by the real `DashboardPage` (the `OtherPages` dashboard test now checks the real greeting and a KPI label).
+- Stacked on 12–16: the scaffold copies were dropped in favour of the real `useDebounce`, `Pagination`, `RatingStars`, `OrderParts`, `StatusBadge`, `Select`/`Textarea`/`Checkbox`, `formatPrice`/`thumb`, `ORDER_STATUSES`; the admin mock's shared `GET /orders/:id` and `DELETE /reviews/:id` answer only for the admin token.
+
 ## [16] Reviews – branch `16-reviews`
 
 ### Added

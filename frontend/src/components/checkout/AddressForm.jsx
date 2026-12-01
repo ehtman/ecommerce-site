@@ -14,7 +14,7 @@
  *   address  – null/undefined → "add" mode (empty form); an address object → "edit" mode
  *   onSaved  – called with the saved address after a successful request
  *   onCancel – optional; when given, a "Cancel" button is shown
- * USED BY: pages/customer/AddressesPage.jsx (inside a Modal). Later: CheckoutPage (15).
+ * USED BY: pages/customer/AddressesPage.jsx and pages/customer/CheckoutPage.jsx (in a Modal).
  * SEE: docs/concepts/07-forms-and-validation-rhf-zod.md and
  *      docs/concepts/11-form-state-and-update-strategies.md
  */

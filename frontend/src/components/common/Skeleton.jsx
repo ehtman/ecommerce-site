@@ -4,6 +4,7 @@
  * WHAT: the shadcn/ui Skeleton (a pulsing grey box) + a ready-made product-card skeleton.
  * WHY:  Showing the SHAPE of the content while it loads feels faster than a spinner.
  *       aria-hidden: screen readers skip these empty boxes.
+ * USED BY: HomePage, ProductGrid, ProductDetailPage, OrdersPage, ReviewSection, admin pages.
  */
 import { cn } from 'cn';
 import { Skeleton as UISkeleton } from '@/components/ui/skeleton';

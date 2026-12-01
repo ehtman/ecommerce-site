@@ -1,6 +1,6 @@
 /**
  * Page tests for the simple pages: Home (placeholder), Profile (placeholder), NotFound and
- * the admin dashboard placeholder.
+ * the admin dashboard greeting (the placeholder became the real dashboard in branch 17).
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import { currentPath, renderApp } from '../helpers/renderWithProviders';
@@ -87,10 +87,11 @@ describe('NotFoundPage', () => {
   });
 });
 
-describe('AdminDashboardPage (placeholder)', () => {
+// Branch 17 replaced the placeholder with the real dashboard (tests/pages/admin/*.test.jsx)
+describe('Admin dashboard (replaces the branch 11 placeholder)', () => {
   it('greets the admin', async () => {
     renderApp('/admin', { preloadedState: loggedInAs(admin) });
     expect(await screen.findByText(`Hello, ${admin.name}`)).toBeInTheDocument();
-    expect(screen.getByText(/arrive in branch 17/)).toBeInTheDocument();
+    expect(await screen.findByText('Revenue (delivered)')).toBeInTheDocument();
   });
 });

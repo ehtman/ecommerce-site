@@ -30,10 +30,18 @@ if (!window.matchMedia) {
 }
 
 // jsdom is missing a few browser APIs that Radix (behind shadcn/ui menus, dialogs and
-// sheets) calls. These do-nothing versions are enough for the tests.
+// sheets) calls. These small stand-ins are enough for the tests.
+// ResizeObserver reports one fixed size on observe(): recharts' <ResponsiveContainer>
+// (admin charts, branch 17) only draws once it has been told how big its box is.
 if (!window.ResizeObserver) {
   window.ResizeObserver = class {
-    observe() {}
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe(target) {
+      const rect = { width: 800, height: 280, top: 0, left: 0, right: 800, bottom: 280 };
+      this.callback([{ target, contentRect: rect }], this);
+    }
     unobserve() {}
     disconnect() {}
   };

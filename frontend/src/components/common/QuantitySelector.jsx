@@ -8,7 +8,7 @@
  * CONTROLLED COMPONENT: it shows the `value` its parent gives it and reports changes with
  *       `onChange`; it keeps no state of its own. The parent owns the number.
  * UI:   two shadcn/ui ghost icon buttons inside one bordered group.
- * USED BY: pages/public/ProductDetailPage.jsx. Later: CartPage (branch 14).
+ * USED BY: pages/public/ProductDetailPage.jsx and pages/customer/CartPage.jsx (branch 14).
  */
 import { Minus, Plus } from 'lucide-react';
 import { Button as UIButton } from '@/components/ui/button';

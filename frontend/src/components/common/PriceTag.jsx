@@ -2,7 +2,7 @@
  * src/components/common/PriceTag.jsx – a price, plus the old price and "-20%" when on sale.
  *
  * WHAT: <PriceTag price={2400} compareAtPrice={3000} />  →  Rs 2,400  ~~Rs 3,000~~  -20%
- * WHY:  Prices appear on cards, the product page and (later) cart, checkout and orders.
+ * WHY:  Prices appear on cards, the product page, the cart, checkout and orders.
  *       One component = the same format everywhere (BR-01: whole rupees, "Rs 1,200").
  * USED BY: components/product/ProductCard.jsx, pages/public/ProductDetailPage.jsx.
  */

@@ -91,7 +91,7 @@ export function Select({ label, error, hint, id, name, className = '', children,
   );
 }
 
-// A labelled multi-line text field (later: review comments, admin descriptions)
+// A labelled multi-line text field (order notes, review comments, admin descriptions)
 export function Textarea({ label, error, hint, id, name, rows = 4, className = '', ...props }) {
   const fieldId = id || name;
   return (

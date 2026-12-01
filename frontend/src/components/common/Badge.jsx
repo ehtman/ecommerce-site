@@ -34,7 +34,8 @@ export default function Badge({ color = 'gray', children, className = '' }) {
 // ----- Branch 15: order and payment statuses -----
 
 // One colour per status word. Order statuses: pending → … → delivered / cancelled.
-// Payment statuses (pending, paid, failed, refunded) reuse the same colours.
+// Payment statuses (pending, paid, failed, refunded) reuse the same colours; coupon states
+// (active, scheduled, expired, disabled, used-up) were added for the admin panel (branch 17).
 const STATUS_COLORS = {
   pending: 'amber', // waiting for someone to act
   confirmed: 'blue',
@@ -45,6 +46,11 @@ const STATUS_COLORS = {
   cancelled: 'red', // finished badly
   failed: 'red',
   refunded: 'gray',
+  active: 'green', // coupons (branch 17)
+  scheduled: 'blue',
+  expired: 'gray',
+  disabled: 'red',
+  'used-up': 'amber',
 };
 
 // <StatusBadge status="shipped" /> → a blue "SHIPPED" label (unknown words fall back to gray)

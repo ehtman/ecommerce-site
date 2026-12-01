@@ -32,6 +32,10 @@ export default defineConfig({
     globals: true,
     // Runs before every test file: jest-dom matchers + the MSW mock API server
     setupFiles: ['./tests/setup.js'],
+    // recharts (admin charts, branch 17) is made of hundreds of small files. Pre-bundling it
+    // into ONE file makes the lazy admin pages load ~10x faster in tests, so a test never
+    // times out waiting for the chart library.
+    deps: { optimizer: { client: { enabled: true, include: ['recharts'] } } },
     include: ['tests/**/*.test.{js,jsx}'],
     // Fixed env values for tests, so a developer's own .env can never change the results
     env: {

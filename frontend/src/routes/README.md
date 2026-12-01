@@ -12,3 +12,5 @@ The full routes table is in [docs/modules/11-foundation-auth.md](../../docs/modu
 Branch 14 adds `/cart` and `/account/wishlist` (ProtectedRoute); see [docs/modules/14-cart-wishlist.md](../../docs/modules/14-cart-wishlist.md#routes).
 
 Branch 15 adds `/checkout`, `/order-success/:id`, `/account/orders` and `/account/orders/:id` (see [15-checkout-orders](../../docs/modules/15-checkout-orders.md#routes)).
+
+Branch 17 adds the admin routes (one lazy chunk per page): see [docs/modules/17-admin.md](../../docs/modules/17-admin.md#routes).

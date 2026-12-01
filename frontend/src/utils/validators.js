@@ -10,6 +10,7 @@
  * USED BY: LoginPage, RegisterPage, AdminLoginPage, EmailPages (through zodResolver).
  *          Branch 12: ProfilePage (profile + change password) and AddressForm.
  *          Branch 15: CheckoutPage (couponCodeSchema). Branch 16: ReviewSection (reviewSchema).
+ *          Branch 17: the admin forms (category, product, coupon, stock).
  * SEE: docs/concepts/07-forms-and-validation-rhf-zod.md
  */
 import { z } from 'zod';
@@ -151,3 +152,121 @@ export const reviewSchema = z.object({
     .min(REVIEW_LIMITS.COMMENT_MIN, 'Comment must be 10–1000 characters')
     .max(REVIEW_LIMITS.COMMENT_MAX, 'Comment must be 10–1000 characters'),
 });
+
+// ----- Admin panel (branch 17). Same limits and messages as the server's *.validation.js -----
+
+// A whole-number field typed into <input type="number">. Inputs always give TEXT ("12"), so
+// z.coerce.number() converts it to a number first. `min` is the smallest allowed value.
+const wholeNumber = (label, min = 0) =>
+  z.coerce
+    .number({ message: `${label} must be a number` })
+    .int(`${label} must be a whole number`)
+    .min(min, `${label} must be at least ${min}`);
+
+// Category (Categories page dialog). `parent` = '' means "top level".
+export const categorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name must be 2–50 characters')
+    .max(50, 'Name must be 2–50 characters'),
+  description: z.string().trim().max(300, 'At most 300 characters').optional(),
+  parent: z.string().optional(),
+  sortOrder: wholeNumber('Sort order', 0).max(1000, 'Sort order must be at most 1000'),
+  isActive: z.boolean(),
+});
+
+// Product (ProductFormPage). Images are NOT in the schema: the ImageUploader keeps them.
+export const productSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(3, 'Name must be 3–120 characters')
+      .max(120, 'Name must be 3–120 characters'),
+    description: z
+      .string()
+      .trim()
+      .min(20, 'Description must be 20–5000 characters')
+      .max(5000, 'Description is too long'),
+    brand: z.string().trim().max(50, 'At most 50 characters').optional(),
+    // toUpperCase() BEFORE the regex: "hc-mug-1" is accepted and saved as "HC-MUG-1"
+    sku: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]{3,30}$/, 'SKU may contain A–Z, 0–9 and dashes (3–30 chars)'),
+    price: wholeNumber('Price', 1),
+    // Optional: an empty box ('') means "no compare-at price"
+    compareAtPrice: z.union([z.literal(''), wholeNumber('Compare-at price', 1)]).optional(),
+    category: z.string().min(1, 'Choose a category'),
+    stock: wholeNumber('Stock', 0),
+    isFeatured: z.boolean(),
+    isActive: z.boolean(),
+    // useFieldArray rows: [{ key: 'Material', value: 'Ceramic' }]
+    specifications: z
+      .array(
+        z.object({
+          key: z.string().trim().min(1, 'Required').max(40, 'Max 40'),
+          value: z.string().trim().min(1, 'Required').max(200, 'Max 200'),
+        }),
+      )
+      .max(20, 'At most 20 specifications'),
+  })
+  // A rule across TWO fields: the crossed-out price must be higher than the real one
+  .refine((d) => !d.compareAtPrice || d.compareAtPrice > d.price, {
+    message: 'Compare-at price must be greater than price',
+    path: ['compareAtPrice'],
+  });
+
+// Coupon (Coupons page dialog)
+export const couponSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{3,20}$/, 'Code must be 3–20 letters or digits'),
+    description: z.string().trim().max(150, 'At most 150 characters').optional(),
+    type: z.enum(['percentage', 'fixed']),
+    value: wholeNumber('Value', 1),
+    maxDiscount: z.union([z.literal(''), wholeNumber('Max discount', 1)]).optional(),
+    minOrderAmount: wholeNumber('Minimum order', 0),
+    usageLimit: z.union([z.literal(''), wholeNumber('Usage limit', 1)]).optional(),
+    startsAt: z.string().optional(),
+    expiresAt: z.string().min(1, 'Expiry date is required'),
+    isActive: z.boolean(),
+  })
+  .refine((d) => d.type !== 'percentage' || d.value <= 90, {
+    message: 'Percentage must be 1–90',
+    path: ['value'],
+  })
+  // "YYYY-MM-DD" strings compare correctly as text, so no Date objects are needed
+  .refine((d) => !d.startsAt || !d.expiresAt || d.expiresAt >= d.startsAt, {
+    message: 'Expiry must be on or after the start date',
+    path: ['expiresAt'],
+  });
+
+// Stock change (Inventory page). "adjust" adds/subtracts, "set" replaces the amount.
+export const stockSchema = z
+  .object({
+    mode: z.enum(['adjust', 'set']),
+    value: z.coerce
+      .number({ message: 'Enter a whole number' })
+      .int('Enter a whole number')
+      .min(-1000000, 'Too small')
+      .max(1000000, 'Too large'),
+    reason: z
+      .string()
+      .trim()
+      .min(3, 'Reason must be 3–100 characters')
+      .max(100, 'Reason must be 3–100 characters'),
+  })
+  .refine((d) => d.mode === 'adjust' || d.value >= 0, {
+    message: 'New stock cannot be negative',
+    path: ['value'],
+  })
+  .refine((d) => d.mode === 'set' || d.value !== 0, {
+    message: 'A change of 0 does nothing',
+    path: ['value'],
+  });
