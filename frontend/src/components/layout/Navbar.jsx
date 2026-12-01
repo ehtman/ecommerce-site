@@ -6,8 +6,8 @@
  * WHY:  It reacts to WHO is logged in: it reads the user from the Redux store with
  *       useSelector, so it re-renders by itself the moment someone logs in or out.
  * USED BY: layouts/MainLayout.jsx.
- * LATER BRANCHES ADD: cart/wishlist icons with counts (14). (The product search box lives on
- *       the shop page, pages/public/ShopPage.jsx, not in the Navbar.)
+ * BRANCH 14: cart and wishlist icons with live counts (badges) for guests and customers.
+ *       (The product search box lives on the shop page, pages/public/ShopPage.jsx, not here.)
  *
  * UI: shadcn/ui DropdownMenu (account menu) and Sheet (mobile drawer), both on Radix:
  *     keyboard support, focus handling and aria-expanded come for free.
@@ -21,7 +21,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { LogOut, Menu, User, X, LayoutDashboard } from 'lucide-react';
+import { Heart, LogOut, Menu, ShoppingCart, User, X, LayoutDashboard } from 'lucide-react';
 import { Button as UIButton, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -35,15 +35,51 @@ import { cn } from 'cn';
 import { logoutUser, selectCurrentUser } from '../../store/slices/authSlice';
 import { selectMobileMenuOpen, setMobileMenu } from '../../store/slices/uiSlice';
 import { ROLES } from '../../utils/constants';
+import { selectCartCount } from '../../store/slices/cartSlice';
+import { selectWishlistCount } from '../../store/slices/wishlistSlice';
+import { Badge } from '@/components/ui/badge';
 
 // One look for every link in the mobile drawer
 const drawerLink = 'block rounded-md px-3 py-2 hover:bg-muted';
+
+/**
+ * Branch 14: an icon link with a small number bubble (a shadcn Badge) in its corner.
+ * The count comes straight from Redux, so the badge updates by itself the moment the server
+ * answers an add/remove. The visible number is hidden from screen readers (aria-hidden)
+ * because the link's aria-label already says it: "Cart (3)".
+ */
+function IconBadge({ to, icon: Icon, count, label }) {
+  return (
+    <Link
+      to={to}
+      aria-label={count > 0 ? `${label} (${count})` : label}
+      className={cn(
+        buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+        'relative text-gray-700',
+      )}
+    >
+      <Icon className="size-[22px]" aria-hidden="true" />
+      {count > 0 && (
+        <Badge
+          aria-hidden="true"
+          data-testid={`${label.toLowerCase()}-badge`}
+          className="absolute -top-0.5 -right-0.5 h-5 min-w-5 px-1 text-[11px] font-bold"
+        >
+          {/* A huge number would not fit in the bubble */}
+          {count > 99 ? '99+' : count}
+        </Badge>
+      )}
+    </Link>
+  );
+}
 
 export default function Navbar() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector(selectCurrentUser); // null when logged out
   const mobileOpen = useSelector(selectMobileMenuOpen);
+  const cartCount = useSelector(selectCartCount); // branch 14: units in the cart (server-counted)
+  const wishCount = useSelector(selectWishlistCount); // branch 14: saved products
   const [accountOpen, setAccountOpen] = useState(false);
 
   const isAdmin = user?.role === ROLES.ADMIN; // `?.` = "optional chaining": no crash when user is null
@@ -81,6 +117,14 @@ export default function Navbar() {
         </Link>
 
         <div className="ml-auto flex items-center gap-1">
+          {/* Branch 14: admins cannot shop, so they get no cart or wishlist. Guests DO see the
+              icons: clicking one sends them to login (ProtectedRoute) and then back here. */}
+          {!isAdmin && (
+            <>
+              <IconBadge to="/account/wishlist" icon={Heart} count={wishCount} label="Wishlist" />
+              <IconBadge to="/cart" icon={ShoppingCart} count={cartCount} label="Cart" />
+            </>
+          )}
           {user ? (
             // modal={false}: the rest of the page stays clickable while the menu is open
             <DropdownMenu open={accountOpen} onOpenChange={setAccountOpen} modal={false}>
