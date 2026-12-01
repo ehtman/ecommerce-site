@@ -5,16 +5,22 @@
  * WHY:  All account pages share the same tab menu. <NavLink> knows whether its URL is the
  *       current one (`isActive`), so the active tab is highlighted automatically.
  * USED BY: routes/AppRoutes.jsx (behind ProtectedRoute).
- * MINIMAL SHELL: only "Profile" exists in branch 11. Branch 12 adds Addresses,
- *       branch 15 Orders and branch 14 Wishlist: each is ONE more entry in TABS.
+ * TABS: Profile and Addresses (branch 12). A tab is only added in the SAME branch as its
+ *       route, so the menu never links to a 404: branch 15 adds Orders and branch 14
+ *       Wishlist, each as ONE more line in TABS (between the lines shown in the comment).
  */
 import { cn } from 'cn';
 import { buttonVariants } from '@/components/ui/button';
 import { NavLink, Outlet } from 'react-router-dom';
-import { User } from 'lucide-react';
+import { MapPin, User } from 'lucide-react';
 
 // Data-driven menu: the JSX below loops over this list, so adding a tab = adding a line here
-const TABS = [{ to: '/account/profile', label: 'Profile', icon: User }];
+const TABS = [
+  { to: '/account/profile', label: 'Profile', icon: User },
+  { to: '/account/addresses', label: 'Addresses', icon: MapPin },
+  // branch 15: { to: '/account/orders', label: 'Orders', icon: Package },
+  // branch 14: { to: '/account/wishlist', label: 'Wishlist', icon: Heart },
+];
 
 export default function AccountLayout() {
   return (
