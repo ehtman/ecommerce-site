@@ -7,4 +7,4 @@ Which URL shows which page, and who may open it. Concept: [04 – Routing and gu
 | `AppRoutes.jsx` | All `<Route>`s: store pages inside `MainLayout`, account pages inside `AccountLayout`, admin pages (lazy-loaded) inside `AdminLayout` |
 | `guards.jsx`    | `ProtectedRoute` (customers), `AdminRoute` (admins), `GuestRoute` (logged-out visitors). They wait while `auth.status === 'checking'` |
 
-The full routes table is in [docs/modules/11-foundation-auth.md](../../docs/modules/11-foundation-auth.md#routes). Guards are UX only; the API enforces access.
+The full routes table is in [docs/modules/11-foundation-auth.md](../../docs/modules/11-foundation-auth.md#routes); branch 12 adds `/account/addresses` ([docs/modules/12-account.md](../../docs/modules/12-account.md#routes)). Guards are UX only; the API enforces access.
