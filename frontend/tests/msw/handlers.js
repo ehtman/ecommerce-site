@@ -21,6 +21,7 @@ import {
   customer,
   unverifiedCustomer,
 } from './fixtures';
+import { accountHandlers } from './handlers/account'; // branch 12: profile, password, addresses
 
 // Full URL of an endpoint, e.g. url('/auth/login') → http://localhost:5000/api/auth/login
 export const url = (path) => `${API_URL}${path}`;
@@ -121,4 +122,6 @@ export const handlers = [
     if (token !== 'good-reset-token') return fail(400, 'Reset link is invalid or has expired');
     return ok('Password reset successful. Please log in with your new password.');
   }),
+
+  ...accountHandlers(),
 ];

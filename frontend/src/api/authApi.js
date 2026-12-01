@@ -7,7 +7,8 @@
  *       or HTTP methods. If the server renames a route, we change ONE line here.
  * RETURNS: thanks to the response interceptor, every function resolves to the envelope
  *          { success, message, data } or rejects with { status, message, errors }.
- * USED BY: store/slices/authSlice.js (login-style calls), EmailPages, UnverifiedBanner.
+ * USED BY: store/slices/authSlice.js (login-style calls), EmailPages, UnverifiedBanner,
+ *          pages/customer/ProfilePage.jsx (userApi: edit profile, change password).
  */
 import api from './axios';
 
@@ -35,7 +36,12 @@ export const authApi = {
 };
 
 export const userApi = {
+  // PUT /api/users/profile  { name, phone } → the updated user.
+  // A PARTIAL update: the server only looks at `name` and `phone` (email/role are ignored),
+  // and phone "" means "remove my phone number".
+  updateProfile: (body) => api.put('/users/profile', body),
   // PUT /api/users/password  { currentPassword, newPassword } → { token } (a fresh JWT).
-  // The change-password form arrives with the account pages in branch 12.
+  // The server makes every OLD token invalid when the password changes, so the page must
+  // store this new token or the very next request would log the user out.
   changePassword: (body) => api.put('/users/password', body),
 };

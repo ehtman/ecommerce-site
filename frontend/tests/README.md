@@ -14,6 +14,8 @@ npx vitest run tests/pages/LoginPage.test.jsx   # one file
 | `setup.js`                        | Runs before every file: jest-dom matchers, MSW start/reset/stop, cleanup (DOM, toasts, localStorage), `matchMedia` polyfill                         |
 | `msw/fixtures.js`                 | Fake users/tokens shaped like the real API, `loggedInAs(user)` preloaded state                                                                      |
 | `msw/handlers.js`                 | The mock API: one handler per auth endpoint, `ok()` / `fail()` envelope helpers **with CORS headers**, the preflight handler                        |
+| `msw/handlers/account.js`         | Branch 12 mock API: profile, password and a **stateful** `/addresses` "database" (`resetAccountDb()`, `accountDb()`)                                |
+| `msw/fixtures/account.js`         | Branch 12 data: `makeAddress()`, `initialAddresses()`, `NEW_CUSTOMER_TOKEN`, `newAddressInput`                                                      |
 | `msw/server.js`                   | `setupServer(...handlers)` for Node                                                                                                                 |
 | `helpers/renderWithProviders.jsx` | `renderWithProviders(ui, { route, preloadedState })` and `renderApp(route)`: fresh store, real interceptors, MemoryRouter, Toaster; `currentPath()` |
 | `unit/validators.test.js`         | Zod schemas                                                                                                                                         |
@@ -28,6 +30,11 @@ npx vitest run tests/pages/LoginPage.test.jsx   # one file
 | `pages/RegisterPage.test.jsx`     | register page                                                                                                                                       |
 | `pages/EmailPages.test.jsx`       | verify, forgot, reset pages                                                                                                                         |
 | `pages/OtherPages.test.jsx`       | home, profile, 404, admin dashboard                                                                                                                 |
+| `unit/accountValidators.test.js`  | account constants + profile/password/address schemas                                                                                                |
+| `components/account.test.jsx`     | Select, Textarea, Checkbox, AddressForm                                                                                                             |
+| `pages/ProfilePage.test.jsx`      | profile editing + change password (fresh token)                                                                                                     |
+| `pages/AddressesPage.test.jsx`    | addresses list, add/edit/delete, default switching, limit, states                                                                                   |
+| `routes/accountRoutes.test.jsx`   | `/account/addresses` guard, account tabs, expired token                                                                                             |
 | `routes/guards.test.jsx`          | every guard × visitor type, start-up with saved/expired token, 401 mid-session                                                                      |
 
 Override one endpoint in a single test:
