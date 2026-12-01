@@ -1,0 +1,4 @@
+# Store and check out every text file with LF line endings (Linux style), also on Windows.
+# WHY: Prettier checks for LF (endOfLine: lf). Without this, Git on Windows may turn LF into
+#      CRLF on checkout and `npm run format:check` would fail on every file.
+* text=auto eol=lf

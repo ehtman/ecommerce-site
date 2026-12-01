@@ -1,0 +1,37 @@
+# tests/
+
+Vitest + Testing Library + user-event + jsdom + MSW. Concept: [09 – Frontend testing](../docs/concepts/09-frontend-testing.md).
+
+```bash
+npm test                # all tests once
+npm run test:watch      # re-run on save
+npm run test:coverage   # + coverage report in coverage/ (fails under 85% lines)
+npx vitest run tests/pages/LoginPage.test.jsx   # one file
+```
+
+| Path                              | What it holds                                                                                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup.js`                        | Runs before every file: jest-dom matchers, MSW start/reset/stop, cleanup (DOM, toasts, localStorage), `matchMedia` polyfill                         |
+| `msw/fixtures.js`                 | Fake users/tokens shaped like the real API, `loggedInAs(user)` preloaded state                                                                      |
+| `msw/handlers.js`                 | The mock API: one handler per auth endpoint, `ok()` / `fail()` envelope helpers **with CORS headers**, the preflight handler                        |
+| `msw/server.js`                   | `setupServer(...handlers)` for Node                                                                                                                 |
+| `helpers/renderWithProviders.jsx` | `renderWithProviders(ui, { route, preloadedState })` and `renderApp(route)`: fresh store, real interceptors, MemoryRouter, Toaster; `currentPath()` |
+| `unit/validators.test.js`         | Zod schemas                                                                                                                                         |
+| `unit/utils.test.js`              | format, redirect, storage helpers                                                                                                                   |
+| `unit/authSlice.test.js`          | auth + ui slices, thunks against MSW, token persistence                                                                                             |
+| `unit/axios.test.js`              | interceptors (header, unwrap, errors, CORS, 401 rules, eject), session handler                                                                      |
+| `components/common.test.jsx`      | common components                                                                                                                                   |
+| `components/auth.test.jsx`        | AuthCard, PasswordInput, GoogleButton (hidden)                                                                                                      |
+| `components/layout.test.jsx`      | Navbar, UnverifiedBanner, Footer, AdminLayout, AccountLayout                                                                                        |
+| `pages/LoginPage.test.jsx`        | customer login + admin login pages                                                                                                                  |
+| `pages/LoginPage.google.test.jsx` | Google sign-in with mocked constants + Google button                                                                                                |
+| `pages/RegisterPage.test.jsx`     | register page                                                                                                                                       |
+| `pages/EmailPages.test.jsx`       | verify, forgot, reset pages                                                                                                                         |
+| `pages/OtherPages.test.jsx`       | home, profile, 404, admin dashboard                                                                                                                 |
+| `routes/guards.test.jsx`          | every guard × visitor type, start-up with saved/expired token, 401 mid-session                                                                      |
+
+Override one endpoint in a single test:
+
+```js
+server.use(http.post(url('/auth/login'), () => fail(429, 'Too many requests')));
+```
