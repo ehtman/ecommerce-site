@@ -1,0 +1,107 @@
+/*
+ * src/styles/index.css – the ONLY stylesheet of the app (imported once in main.jsx).
+ *
+ * WHAT: Tailwind CSS v4 + our "design tokens" + a few shared component classes.
+ * WHY:  Tailwind gives us small utility classes (`p-4`, `text-sm`, `bg-primary`) that we
+ *       combine right inside JSX, so we rarely write custom CSS. The Tailwind Vite plugin
+ *       scans our files and only ships the classes we actually use.
+ * SEE:  docs/concepts/08-styling-tailwind.md
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css'; /* enter/exit animations used by shadcn/ui dialogs, menus and sheets */
+
+/*
+ * Design tokens = the brand's named colours and font, defined ONCE.
+ * In Tailwind v4, `--color-primary` here automatically creates classes such as
+ * `bg-primary`, `text-primary`, `border-primary` and `ring-primary/20` (20% opacity).
+ * Change a colour here and the whole app follows.
+ */
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --color-primary: #2563eb; /* buttons, links, focus rings */
+  --color-primary-hover: #1d4ed8; /* a darker primary for :hover */
+  --color-accent: #f59e0b; /* highlights (ratings, sale tags later) */
+  --color-success: #16a34a; /* "it worked" */
+  --color-warning: #d97706; /* "be careful" */
+  --color-danger: #dc2626; /* errors and destructive buttons */
+}
+
+/*
+ * shadcn/ui tokens (src/components/ui). The components use names like `bg-card`,
+ * `text-muted-foreground` or `border-input`; here each name points at our brand palette.
+ * `--color-primary` above is shared, so shadcn's primary IS our brand blue.
+ * NOTE: our `accent` stays amber (ratings). The ui/* files use `muted` for hover backgrounds.
+ */
+:root {
+  --background: #f9fafb; /* gray-50, the page background */
+  --foreground: #111827; /* gray-900, normal text */
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6; /* gray-100 */
+  --secondary-foreground: #1f2937;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280; /* gray-500, helper text */
+  --destructive: #dc2626; /* = danger */
+  --border: #e5e7eb; /* gray-200 */
+  --input: #d1d5db; /* gray-300, form field borders */
+  --ring: #2563eb; /* focus ring = primary */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* Base = default look of plain HTML elements, before any class is added */
+@layer base {
+  /* shadcn/ui components draw borders with a plain `border` class: give them our grey */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+  }
+  h1 {
+    @apply text-3xl font-bold;
+  }
+  h2 {
+    @apply text-2xl font-semibold;
+  }
+  h3 {
+    @apply text-lg font-semibold;
+  }
+}
+
+/*
+ * Components = small reusable class names for patterns we repeat on many pages.
+ * `@apply` copies Tailwind utilities into one class.
+ * Boxes, labels and form fields now come from shadcn/ui (Card, Label, Input in
+ * src/components/ui), so only the page column and the text-link style are left here.
+ */
+@layer components {
+  /* Centred page column with responsive side padding (sm: = from 640px, lg: = from 1024px) */
+  .container-page {
+    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .link {
+    @apply font-medium text-primary hover:underline;
+  }
+}

@@ -1,0 +1,10 @@
+# src/routes/
+
+Which URL shows which page, and who may open it. Concept: [04 – Routing and guards](../../docs/concepts/04-routing-and-guards.md).
+
+| File            | What it does                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppRoutes.jsx` | All `<Route>`s: store pages inside `MainLayout`, account pages inside `AccountLayout`, admin pages (lazy-loaded) inside `AdminLayout` |
+| `guards.jsx`    | `ProtectedRoute` (customers), `AdminRoute` (admins), `GuestRoute` (logged-out visitors). They wait while `auth.status === 'checking'` |
+
+The full routes table is in [docs/modules/11-foundation-auth.md](../../docs/modules/11-foundation-auth.md#routes). Guards are UX only; the API enforces access.

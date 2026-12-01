@@ -1,13 +1,31 @@
 <!doctype html>
+<!--
+  index.html – the ONE real HTML page of this app (that's why it is a "Single Page Application").
+  The browser loads this file first. React then draws every page inside <div id="root">.
+  Vite injects the bundled JavaScript and CSS here during `npm run build`.
+-->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta
+      name="description"
+      content="ShopEase – online store for Pakistan. Cash on delivery available."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Inter font from Google Fonts (preconnect = open the connection early, it loads faster) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>ShopEase</title>
   </head>
   <body>
+    <!-- React renders the whole app inside this div -->
     <div id="root"></div>
+    <!-- type="module" = modern JavaScript with import/export; this file starts the app -->
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

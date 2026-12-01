@@ -1,0 +1,52 @@
+/**
+ * src/store/index.js – creates the Redux STORE: the one object that holds all global state.
+ *
+ * WHAT: configureStore() combines our slices into one state tree:
+ *         { auth: { user, token, status }, ui: { mobileMenuOpen } }
+ *       It also adds the thunk middleware (for async actions) and Redux DevTools support.
+ * WHY A FUNCTION (setupStore)? Tests create a FRESH store for every test, optionally with a
+ *       ready-made state ("preloadedState"), so tests never leak into each other.
+ *       The app itself uses the single default `store` exported at the bottom.
+ * USED BY: main.jsx (wraps the app in <Provider store={store}>) and tests/helpers.
+ * SEE: docs/concepts/05-redux-toolkit-state.md
+ */
+import { configureStore } from '@reduxjs/toolkit';
+import authReducer from './slices/authSlice';
+import uiReducer from './slices/uiSlice';
+import { clearToken, saveToken } from '../utils/storage';
+
+/**
+ * Keeps localStorage in sync with state.auth.token.
+ *
+ * store.subscribe(fn) runs `fn` after EVERY dispatched action. We only touch localStorage
+ * when the token actually CHANGED (cheap comparison), not on every action.
+ * Slices themselves must stay "pure" (no side effects like storage), so this lives here.
+ */
+export function persistToken(store) {
+  let lastToken = store.getState().auth.token;
+  return store.subscribe(() => {
+    const { token } = store.getState().auth;
+    if (token === lastToken) return; // nothing changed → nothing to save
+    lastToken = token;
+    if (token) saveToken(token);
+    else clearToken(); // logged out (or the token was rejected) → forget it
+  });
+}
+
+// Builds a new store. Later branches add their reducers here (cart, wishlist, category…).
+export function setupStore(preloadedState) {
+  const store = configureStore({
+    reducer: {
+      auth: authReducer,
+      ui: uiReducer,
+    },
+    preloadedState, // undefined → each slice uses its own initial state
+  });
+  persistToken(store);
+  return store;
+}
+
+// The app's one and only store
+const store = setupStore();
+
+export default store;
