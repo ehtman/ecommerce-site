@@ -2,6 +2,33 @@
 
 All notable changes, one section per learning branch. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## [14] Cart + wishlist – branch `14-cart-wishlist`
+
+### Added
+
+- Cart page (`/cart`): quantity 1–10 and ≤ stock with hints, remove, clear with confirmation, server-calculated subtotal/shipping/total, free-shipping progress, red line issues that block checkout, "Proceed to checkout" (→ `/checkout`, branch 15).
+- Wishlist page (`/account/wishlist`, new account tab): move to cart, remove.
+- `cartSlice` and `wishlistSlice` (async thunks), loaded after a customer logs in, reset on logout or a dead token.
+- `cartApi` and `wishlistApi` in `api/shopApi.js`.
+- Navbar cart and wishlist badges (hidden for admins).
+- Add to cart and wishlist heart on product cards and the product page; guests are sent to login and back; admins get a toast.
+- `hooks/useCustomerAction.js`.
+- Tests: stateful MSW cart/wishlist mock, slice tests, cart/wishlist page tests, wiring tests (56 new, 331 total; coverage ~99% lines).
+- Docs: module 14 guide, mind map, concept 14 (async thunks, server as the source of truth).
+
+### Changed – UI on shadcn/ui
+
+- Navbar cart/wishlist icons as shadcn ghost icon buttons with a shadcn `Badge` count; ProductCard heart and "Add to cart" on shadcn Button; cart lines, order summary and wishlist items on shadcn `Card`; toasts via Sonner.
+
+### Differences from the reference
+
+- `useCustomerAction` lives in `src/hooks/` (reference: exported from ProductCard.jsx).
+- Cart slice keeps a fetch `error` (cart page shows "Could not load your cart" + Try again); both slices also reset on `fetchMe.rejected`.
+- Wishlist slice has an `updating` flag; WishlistPage shows a spinner on first load.
+- Navbar badge links carry the count in their accessible name ("Cart (3)").
+- Cart line shows a hint when "+" is disabled ("Limit: 10 per product" / "Only N in stock").
+- Stacked on 13: the product route is `/product/:slug`; the disabled branch-13 buttons became the real ones (two branch-13 tests now assert the enabled buttons / the disabled out-of-stock cart button); the cart mock's own `/products` reads are opt-in (`cartCatalogReads`) so branch 13's catalog mock stays the default.
+
 ## [13] Catalog – branch `13-catalog`
 
 ### Added
