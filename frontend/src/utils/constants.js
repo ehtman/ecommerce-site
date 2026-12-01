@@ -56,3 +56,37 @@ export const MAX_ADDRESSES = 5;
 
 // Shown under phone fields: the format the server accepts (a Pakistani mobile number)
 export const PHONE_HINT = '11 digits starting with 03, e.g. 03001234567';
+
+// ----- Catalog (branch 13) -----
+// Used by the shop, home and product pages and the catalog components.
+
+// How many products one page of the shop shows. The server's default page size is 12 too
+// (shopease-learning/server: utils/pagination.js), so URLs without ?limit look the same.
+export const PRODUCTS_PER_PAGE = 12;
+
+// How many products each home page row asks for ("Featured", "New arrivals")
+export const HOME_SECTION_LIMIT = 8;
+
+// Business rule BR-04: one cart line may hold at most 10 pieces (and never more than the stock).
+// The quantity selector on the product page uses it now; the cart (branch 14) enforces it too.
+export const MAX_CART_QTY = 10;
+
+// "Only 3 left" is shown when the stock is at or below this number (same as the admin's low-stock list)
+export const LOW_STOCK = 5;
+
+// How long the search box waits after the LAST key press before searching (milliseconds).
+// See hooks/useDebounce.js and docs/concepts/12-url-state-and-debouncing.md.
+export const SEARCH_DEBOUNCE_MS = 400;
+
+// The sort choices of the shop page. `value` is sent as ?sort= and must match a key of the
+// server's SORTS whitelist (products/product.query.js); unknown values fall back to "newest".
+export const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'popular', label: 'Most popular' },
+  { value: 'price_asc', label: 'Price: low to high' },
+  { value: 'price_desc', label: 'Price: high to low' },
+  { value: 'rating', label: 'Top rated' },
+];
+
+// The "minimum rating" radio buttons of the filter sidebar (4★ & up, 3★ & up, 2★ & up)
+export const RATING_FILTERS = [4, 3, 2];
