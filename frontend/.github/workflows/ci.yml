@@ -1,0 +1,29 @@
+# .github/workflows/ci.yml – Continuous Integration (CI).
+#
+# Once this repo is on GitHub, EVERY push and pull request runs these steps on a clean
+# machine. If lint, formatting, tests or the build fail, GitHub shows a red ❌, so broken
+# code is caught before anyone merges it. Nothing here runs locally.
+name: CI
+
+on:
+  push:
+    branches: ['**'] # every branch (each learning step is a branch)
+  pull_request:
+
+jobs:
+  client:
+    name: Client – lint, test & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # download the code
+      - uses: actions/setup-node@v4 # install Node.js
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci # clean install exactly what package-lock.json says
+      - run: npm run lint # code quality
+      - run: npm run format:check # formatting
+      - run: npm run test:coverage # all tests with the coverage gate (≥ 85% lines)
+      - run: npm run build # the production bundle must build
+        env:
+          VITE_API_URL: https://example.invalid/api # any value works for a build check

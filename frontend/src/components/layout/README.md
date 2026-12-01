@@ -1,0 +1,9 @@
+# src/components/layout/
+
+| File                   | What it does                                                               | Reads from the store             |
+| ---------------------- | -------------------------------------------------------------------------- | -------------------------------- |
+| `Navbar.jsx`           | Logo, account menu or Login/Register, mobile drawer, logout                | `auth.user`, `ui.mobileMenuOpen` |
+| `Footer.jsx`           | Store promises and account links (static)                                  | –                                |
+| `UnverifiedBanner.jsx` | Yellow "please verify your email" bar with "Resend email" (customers only) | `auth.user`                      |
+
+Later: categories menu + search (13), cart/wishlist counts (14).
