@@ -11,3 +11,5 @@
 | `ProductDetailPage.jsx` | `/product/:slug`                                                                   | `GET /products/:slug`, `GET /products?category=` (related)                     |
 
 The catalog pages (13) are public. Their filters live in the URL: see [concept 12](../../../docs/concepts/12-url-state-and-debouncing.md).
+
+Branch 16: `ProductDetailPage` mounts `<ReviewSection product onRatingChange={reloadProduct} />` under the product info (`GET/POST /products/:id/reviews`, `GET …/eligibility`, `PUT/DELETE /reviews/:id`).

@@ -122,3 +122,19 @@ export const CANCEL_REASON_MAX = 200;
 // reaches our server (a few seconds later). The success page asks again every 3 s, 10 times.
 export const PAYMENT_POLL_INTERVAL_MS = 3000;
 export const PAYMENT_POLL_MAX_TRIES = 10;
+
+// ---------- Reviews (branch 16) ----------
+// Same limits as the server's review rules (server/src/modules/reviews/review.validation.js).
+// Keeping them here lets the Zod schema, the form hints and the tests share ONE number.
+export const REVIEW_LIMITS = Object.freeze({
+  TITLE_MAX: 80, // the optional headline
+  COMMENT_MIN: 10, // a review must say a little more than "good"
+  COMMENT_MAX: 1000, // and stay readable
+});
+
+// Reviews shown per page under a product. The server's default is also 5 (max 20).
+export const REVIEWS_PER_PAGE = 5;
+
+// The words a screen reader says for each star, and the hint under the stars.
+// Index 0 is unused so that RATING_LABELS[3] is the label for 3 stars.
+export const RATING_LABELS = Object.freeze(['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent']);

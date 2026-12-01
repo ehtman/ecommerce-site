@@ -2,6 +2,28 @@
 
 All notable changes, one section per learning branch. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## [16] Reviews – branch `16-reviews`
+
+### Added
+
+- Product reviews on the product page (`ReviewSection`): average + count summary, newest-first list with pagination (5 per page).
+- Eligibility-driven side box: guests get a login link (back to the product), admins a note, customers ask `GET /products/:id/reviews/eligibility` and see the write form, the server's reason, or their own review with Edit / Delete (with confirmation).
+- `RatingStars` input mode: a keyboard-accessible radio group (arrows, Home/End, one Tab stop, `aria-invalid`/`aria-describedby`).
+- `reviewApi` (list, eligibility, create, update, remove), `reviewSchema`, `REVIEW_LIMITS`, `REVIEWS_PER_PAGE`, `RATING_LABELS`.
+- The summary updates after create/edit/delete (the page reloads the product).
+- 29 new tests (445 total; MSW in-memory review API); docs: module 16, mind map 16, concept 17.
+
+### Changed – UI on shadcn/ui
+
+- Review form, review items and the side notes on shadcn `Card`; RatingStars input mode keeps its keyboard radio buttons (restyled only); toasts via Sonner.
+
+### Differences from the reference
+
+- Reference ReviewSection has no edit/delete of one's own review, no 409 refresh, no error/loading states; added here.
+- Reference RatingStars input mode is five plain buttons; here it is an ARIA radio group with keyboard support.
+- Admins see "Only customers can review products." (reference shows nothing).
+- Stacked on 13–15: `ReviewSection` replaces branch 13's reviews placeholder inside `ProductDetails`; the page's `reloadProduct()` re-reads the product without the loading skeleton; `RatingStars` keeps 13's display mode and adds the input mode; the review mock is listed before 13's catalog mock (its `/products/:slug` falls through for other slugs).
+
 ## [15] Checkout + orders – branch `15-checkout-orders`
 
 ### Added

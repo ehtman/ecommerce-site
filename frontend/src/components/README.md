@@ -12,3 +12,5 @@ Reusable UI building blocks. A component lives here when **two or more** pages u
 | [`order/`](order/README.md)       | Order pieces shared by checkout, order pages and (17) admin: timeline, items, totals, address                                                                                        |
 
 Later branches add the `admin/` folder.
+
+Branch 16: [`product/`](product/README.md) gets `ReviewSection` (reviews on the product page).

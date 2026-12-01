@@ -25,6 +25,7 @@ import { accountHandlers } from './handlers/account'; // branch 12: profile, pas
 import { catalogHandlers } from './handlers/catalog'; // branch 13: categories + products
 import { cartHandlers } from './handlers/cart'; // branch 14: cart + wishlist
 import { orderHandlers } from './handlers/orders.js'; // branch 15: checkout + orders
+import { reviewHandlers } from './handlers/reviews'; // branch 16
 
 // Full URL of an endpoint, e.g. url('/auth/login') → http://localhost:5000/api/auth/login
 export const url = (path) => `${API_URL}${path}`;
@@ -127,6 +128,9 @@ export const handlers = [
   }),
 
   ...accountHandlers(),
+  // branch 16 BEFORE 13: its GET /products/:slug answers only for the review product and
+  // falls through (undefined) for every other slug, while 13's answers 404 for unknown slugs
+  ...reviewHandlers, // branch 16: products/:slug (review product), reviews, eligibility
   ...catalogHandlers, // branch 13
   ...cartHandlers, // branch 14
   ...orderHandlers, // branch 15

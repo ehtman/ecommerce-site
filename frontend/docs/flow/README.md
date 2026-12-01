@@ -5,7 +5,7 @@ passes through: middleware, validation, controller, service, database, emails, e
 every error exit (`ApiError` → `errorHandler`) and the final response.
 
 Diagrams are Mermaid: GitHub and VS Code (with a Mermaid preview extension) draw them automatically.
-This index grows with every branch. It lists the flows that exist up to **15-checkout-orders**.
+This index grows with every branch. It lists the flows that exist up to **16-reviews**.
 
 | Module   | Endpoint / action                                                                                | Flow                                                       |
 | -------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -54,3 +54,8 @@ This index grows with every branch. It lists the flows that exist up to **15-che
 | orders   | /account/orders/:id – order detail (GET /api/orders/:id)                                         | [order-detail](orders/order-detail.md)                     |
 | orders   | /account/orders/:id – cancel order (PATCH /api/orders/:id/cancel)                                | [cancel-order](orders/cancel-order.md)                     |
 | orders   | /account/orders/:id – pay now (POST /api/payments/checkout-session)                              | [pay-now](orders/pay-now.md)                               |
+| reviews  | /product/:slug review list (GET /api/products/:id/reviews)                                       | [load-reviews](reviews/load-reviews.md)                    |
+| reviews  | /product/:slug review side box (GET /api/products/:id/reviews/eligibility)                       | [review-eligibility](reviews/review-eligibility.md)        |
+| reviews  | /product/:slug Write a review submit (POST /api/products/:id/reviews)                            | [write-review](reviews/write-review.md)                    |
+| reviews  | /product/:slug Edit your review save (PUT /api/reviews/:id)                                      | [edit-review](reviews/edit-review.md)                      |
+| reviews  | /product/:slug Delete your review confirm (DELETE /api/reviews/:id)                              | [delete-review](reviews/delete-review.md)                  |

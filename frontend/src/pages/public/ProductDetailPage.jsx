@@ -2,7 +2,7 @@
  * src/pages/public/ProductDetailPage.jsx – one product (/product/:slug).
  *
  * WHAT: Image gallery, brand, name, rating, price, stock status, a quantity selector, the
- *       description and specifications, a reviews placeholder and "You may also like".
+ *       description and specifications, customer reviews and "You may also like".
  * DATA: GET /api/products/:slug (the slug comes from the URL via useParams), then
  *       GET /api/products?category=<its category>&limit=5 for related products.
  * UI STATES: loading (skeleton) → not found (404) / error (Try again) → the product.
@@ -12,9 +12,11 @@
  *       reset to the defaults without any extra code.
  * USED BY: routes/AppRoutes.jsx (public route /product/:slug); ProductCard links here.
  * BRANCH 14: "Add to cart" (with the chosen quantity) and the wishlist button.
- * LATER: branch 16 adds reviews.
+ * BRANCH 16: <ReviewSection> (list + write/edit/delete a review). After a review change it
+ *       calls reloadProduct(), which re-reads the product WITHOUT the loading skeleton, so the
+ *       stars and the review count at the top update and the review section keeps its state.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
@@ -32,6 +34,7 @@ import Button from '../../components/common/Button';
 import Skeleton from '../../components/common/Skeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ProductGrid from '../../components/product/ProductGrid';
+import ReviewSection from '../../components/product/ReviewSection'; // branch 16
 import { addToCart, selectCartUpdating } from '../../store/slices/cartSlice';
 import { selectWishlist, toggleWishlist } from '../../store/slices/wishlistSlice';
 import useCustomerAction from '../../hooks/useCustomerAction';
@@ -45,7 +48,7 @@ function StockStatus({ stock }) {
 }
 
 // Everything about ONE loaded product. Its local state (image, quantity) belongs to it.
-function ProductDetails({ product }) {
+function ProductDetails({ product, onRatingChange }) {
   const [activeImage, setActiveImage] = useState(0);
   const [qty, setQty] = useState(1);
 
@@ -196,17 +199,9 @@ function ProductDetails({ product }) {
         </div>
       </div>
 
-      {/* Branch 16: replace this placeholder with <ReviewSection product={product} />
-          (list of reviews + "write a review" for customers who bought the product). */}
-      <section className="mt-12" aria-labelledby="reviews-heading">
-        <h2 id="reviews-heading" className="mb-3">
-          Reviews
-        </h2>
-        <Card className="gap-0 p-5 text-sm text-muted-foreground">
-          <RatingStars value={product.ratingAverage} count={product.ratingCount} />
-          <p className="mt-2">Customer reviews are coming soon.</p>
-        </Card>
-      </section>
+      {/* Branch 16: reviews. onRatingChange re-fetches the product, so the stars and the
+          review count at the top update after a review is written, edited or deleted. */}
+      <ReviewSection product={product} onRatingChange={onRatingChange} />
     </>
   );
 }
@@ -246,6 +241,20 @@ export default function ProductDetailPage() {
       ignore = true;
     };
   }, [slug, attempt]);
+
+  // Branch 16: re-read the product after a review change (the server recalculates its
+  // ratingAverage/ratingCount). Only the product is swapped: same request key, so no skeleton,
+  // and same _id, so <ProductDetails> keeps its state. A failed reload just keeps the old data
+  // (ReviewSection catches the rejected promise).
+  const reloadProduct = useCallback(
+    () =>
+      productApi.getBySlug(slug).then((res) => {
+        setResult((cur) =>
+          cur.product && cur.product._id === res.data._id ? { ...cur, product: res.data } : cur,
+        );
+      }),
+    [slug],
+  );
 
   // ---- Loading: the page's shape in grey ----
   if (result.key !== requestKey) {
@@ -294,7 +303,11 @@ export default function ProductDetailPage() {
   const relatedProducts = related.slug === slug ? related.list : [];
   return (
     <div className="container-page py-8">
-      <ProductDetails key={result.product._id} product={result.product} />
+      <ProductDetails
+        key={result.product._id}
+        product={result.product}
+        onRatingChange={reloadProduct}
+      />
 
       {relatedProducts.length > 0 && (
         <section className="mt-12">
