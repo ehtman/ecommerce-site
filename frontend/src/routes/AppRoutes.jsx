@@ -25,6 +25,7 @@ import NotFoundPage from '../pages/public/NotFoundPage';
 
 // Customer pages
 import ProfilePage from '../pages/customer/ProfilePage';
+import AddressesPage from '../pages/customer/AddressesPage';
 
 // Admin pages are LAZY-LOADED ("code splitting"): `lazy(() => import(...))` puts them in a
 // separate JavaScript file that the browser downloads only when an admin page is opened.
@@ -57,6 +58,7 @@ export default function AppRoutes() {
             {/* /account → /account/profile, so the Profile tab is highlighted */}
             <Route index element={<Navigate to="profile" replace />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="addresses" element={<AddressesPage />} />
           </Route>
         </Route>
 

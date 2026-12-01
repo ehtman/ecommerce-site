@@ -2,6 +2,32 @@
 
 All notable changes, one section per learning branch. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## [12] Account – branch `12-account`
+
+### Added
+
+- **Profile page** (`/account/profile`): account summary + log out, "Profile details" form (name, optional phone; `PUT /api/users/profile`, Navbar updates at once, "Save changes" disabled until something changed), "Change password" form (`PUT /api/users/password`; the fresh token is stored in Redux and localStorage so the user stays logged in; a wrong current password shows under the field without a logout; Google accounts see a note).
+- **Addresses page** (`/account/addresses`): saved addresses (default first), add/edit in a modal, delete with confirmation, "Set as default" as an optimistic update with rollback, max-5 limit message, loading/empty/error ("Try again") states.
+- **API**: `userApi.updateProfile` (authApi.js) and the new `src/api/shopApi.js` with `addressApi` (list, create, update, remove, setDefault).
+- **Utils**: `PROVINCES`, `ADDRESS_LABELS`, `MAX_ADDRESSES`, `PHONE_HINT`; Zod `profileSchema`, `changePasswordSchema`, `addressSchema` (server rules and messages).
+- **Components**: `Select`, `Textarea`, `Checkbox` in `common/Input.jsx`; `checkout/AddressForm.jsx` (reused by checkout in branch 15).
+- **Routing/layout**: `/account/addresses` behind `ProtectedRoute`; Addresses tab in `AccountLayout`.
+- **Tests**: 61 new (211 total): schemas, form fields, AddressForm, both pages, account routes; stateful MSW address mock (`tests/msw/handlers/account.js`). Coverage ~99.6% lines.
+- **Docs**: module guide 12, mind map 12, concept 11 (form state and update strategies), folder READMEs.
+
+### Changed – UI on shadcn/ui
+
+- `Select`, `Textarea` and `Checkbox` (in `Input.jsx`) on shadcn NativeSelect, Textarea and Label; address cards and profile cards on shadcn `Card`; toasts via Sonner.
+
+### Differences from the reference client
+
+- `AddressBlock` is a local helper inside `AddressesPage.jsx` (the reference imports it from `components/order/OrderParts.jsx`, which arrives in branch 15).
+- `AccountLayout` lists only Profile + Addresses; Orders and Wishlist tabs are added by the branches that add those routes (no tab leads to a 404).
+- The Addresses page shows a load-error state with "Try again" (the reference spun forever), an accessible name on the list and per-address `aria-label`s on Edit/Delete/Set as default.
+- "Set as default" is optimistic with rollback (the reference waited for the server).
+- `AddressForm` sends only form fields (not `_id`, `user`, `country`, timestamps) when editing.
+- The profile page keeps the branch-11 account summary and log out (the reference dropped them).
+
 ## [11] Foundation + auth – branch `main`
 
 ### Added

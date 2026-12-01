@@ -8,9 +8,11 @@
  * IMPORTANT: this is for convenience only. The server validates everything AGAIN, because
  *            anyone can skip our React app and call the API directly ("never trust the client").
  * USED BY: LoginPage, RegisterPage, AdminLoginPage, EmailPages (through zodResolver).
+ *          Branch 12: ProfilePage (profile + change password) and AddressForm.
  * SEE: docs/concepts/07-forms-and-validation-rhf-zod.md
  */
 import { z } from 'zod';
+import { ADDRESS_LABELS, PROVINCES } from './constants';
 
 // Reusable email rule: remove spaces around it, must not be empty, must look like an email
 const email = z.string().trim().min(1, 'Email is required').email('Email is invalid');
@@ -56,3 +58,61 @@ export const forgotSchema = z.object({ email });
 export const resetSchema = z
   .object({ password, confirmPassword: z.string() })
   .refine(...passwordsMatch);
+
+// ----- Account (branch 12): same rules as server/src/modules/users/user.validation.js
+// and server/src/modules/addresses/address.validation.js -----
+
+// A Pakistani mobile number: "03" + 9 more digits (the server's REGEX.PK_PHONE)
+const PK_PHONE = /^03\d{9}$/;
+const phone = z.string().trim().regex(PK_PHONE, 'Phone must be 03XXXXXXXXX');
+
+// Edit profile: name + an OPTIONAL phone. `.or(z.literal(''))` also accepts an empty field,
+// which the server understands as "remove my phone number".
+export const profileSchema = z.object({
+  name,
+  phone: phone.or(z.literal('')),
+});
+
+// Change password: the current one (only "present", like login) + the new one with the full
+// policy + a confirmation. Only currentPassword and newPassword are sent to the server.
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: password,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+// "Required text of min–max characters" with the server's exact message, e.g.
+// "City must be 2–50 characters". A helper avoids writing the same chain four times.
+const requiredText = (label, min, max) =>
+  z
+    .string()
+    .trim()
+    .min(min, `${label} must be ${min}–${max} characters`)
+    .max(max, `${label} must be ${min}–${max} characters`);
+
+// A delivery address. z.enum(LIST) only accepts values from that list (like the server's isIn).
+export const addressSchema = z.object({
+  label: z.enum(ADDRESS_LABELS, { message: `Label must be one of: ${ADDRESS_LABELS.join(', ')}` }),
+  fullName: requiredText('Full name', 2, 60),
+  phone,
+  addressLine1: requiredText('Address line 1', 5, 120),
+  // Optional second line: empty is fine, but never longer than 120 characters
+  addressLine2: z
+    .string()
+    .trim()
+    .max(120, 'Address line 2 must be at most 120 characters')
+    .optional(),
+  city: requiredText('City', 2, 50),
+  province: z.enum(PROVINCES, { message: `Province must be one of: ${PROVINCES.join(', ')}` }),
+  // Pakistani postal codes are exactly 5 digits, e.g. 54000 (Lahore)
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, 'Postal code must be 5 digits'),
+  isDefault: z.boolean().optional(), // the "Make this my default address" checkbox
+});
