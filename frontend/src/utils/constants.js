@@ -32,3 +32,27 @@ export const REQUEST_TIMEOUT_MS = 15000;
 
 // Shown under "new password" fields. Mirrors the server's password policy.
 export const PASSWORD_HINT = '8–64 characters with a letter and a number';
+
+// ----- Account (branch 12) -----
+
+// The provinces/territories a delivery address may be in. EXACTLY the server's list
+// (server/src/config/constants.js), so the dropdown can never offer a value the API rejects.
+// Object.freeze makes the array read-only: nobody can accidentally push a new province.
+export const PROVINCES = Object.freeze([
+  'Punjab',
+  'Sindh',
+  'KPK',
+  'Balochistan',
+  'Islamabad',
+  'GB',
+  'AJK',
+]);
+
+// The small tag a customer puts on an address so they recognise it in a list
+export const ADDRESS_LABELS = Object.freeze(['Home', 'Work', 'Other']);
+
+// A customer may save at most this many addresses (server: LIMITS.MAX_ADDRESSES)
+export const MAX_ADDRESSES = 5;
+
+// Shown under phone fields: the format the server accepts (a Pakistani mobile number)
+export const PHONE_HINT = '11 digits starting with 03, e.g. 03001234567';
