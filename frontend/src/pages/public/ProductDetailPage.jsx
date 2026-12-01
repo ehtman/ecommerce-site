@@ -11,13 +11,16 @@
  *       throws the old component away and starts a fresh one: the chosen image and quantity
  *       reset to the defaults without any extra code.
  * USED BY: routes/AppRoutes.jsx (public route /product/:slug); ProductCard links here.
- * LATER: branch 14 enables "Add to cart" and the wishlist button, branch 16 adds reviews.
+ * BRANCH 14: "Add to cart" (with the chosen quantity) and the wishlist button.
+ * LATER: branch 16 adds reviews.
  */
 import { useEffect, useState } from 'react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { Link, useParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { toast } from 'sonner';
 import { Heart, PackageX, ShoppingCart } from 'lucide-react';
 import { productApi } from '../../api/productApi';
 import { thumb } from '../../utils/format';
@@ -29,6 +32,9 @@ import Button from '../../components/common/Button';
 import Skeleton from '../../components/common/Skeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ProductGrid from '../../components/product/ProductGrid';
+import { addToCart, selectCartUpdating } from '../../store/slices/cartSlice';
+import { selectWishlist, toggleWishlist } from '../../store/slices/wishlistSlice';
+import useCustomerAction from '../../hooks/useCustomerAction';
 
 // "In stock" (green), "Only 3 left" (amber) or "Out of stock" (red)
 function StockStatus({ stock }) {
@@ -47,6 +53,34 @@ function ProductDetails({ product }) {
   // BR-04: at most 10 per cart line, and never more than what is in stock
   const maxQty = Math.min(MAX_CART_QTY, product.stock);
   const images = product.images || [];
+
+  // ----- branch 14: cart + wishlist -----
+  const dispatch = useDispatch();
+  const requireCustomer = useCustomerAction(); // guest → login (and back here), admin → toast
+  const updating = useSelector(selectCartUpdating);
+  const { productIds } = useSelector(selectWishlist);
+  const inWishlist = productIds.includes(String(product._id));
+
+  // Send the CHOSEN quantity. The server adds it to what is already in the cart and refuses
+  // (with a message we show) if the total would pass 10 or the stock.
+  const handleAdd = async () => {
+    if (!requireCustomer()) return;
+    try {
+      await dispatch(addToCart({ productId: product._id, quantity: qty })).unwrap();
+      toast.success('Added to cart');
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+  const handleWishlist = async () => {
+    if (!requireCustomer()) return;
+    try {
+      const res = await dispatch(toggleWishlist(product._id)).unwrap();
+      toast.success(res.added ? 'Saved to wishlist' : 'Removed from wishlist');
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   return (
     <>
@@ -114,23 +148,25 @@ function ProductDetails({ product }) {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {/* No quantity to choose when nothing is in stock */}
             {!outOfStock && <QuantitySelector value={qty} max={maxQty} onChange={setQty} />}
-            {/* Branch 14: enable this button – dispatch(addToCart({ productId: product._id,
-                quantity: qty })) for logged-in customers, send guests to /login first. */}
-            <Button disabled title="The cart arrives in branch 14">
+            {/* Branch 14: guests are sent to /login first (useCustomerAction) */}
+            <Button onClick={handleAdd} disabled={outOfStock} loading={updating}>
               <ShoppingCart size={18} aria-hidden="true" />{' '}
               {outOfStock ? 'Out of stock' : 'Add to cart'}
             </Button>
-            {/* Branch 14: enable this button – toggle the product in the wishlist. */}
+            {/* Branch 14: aria-pressed tells screen readers whether it is "on" */}
             <Button
               variant="secondary"
-              disabled
-              aria-label="Add to wishlist"
-              title="The wishlist arrives in branch 14"
+              onClick={handleWishlist}
+              aria-label="Save to wishlist"
+              aria-pressed={inWishlist}
             >
-              <Heart size={18} aria-hidden="true" />
+              <Heart
+                size={18}
+                aria-hidden="true"
+                className={inWishlist ? 'fill-danger text-danger' : ''}
+              />
             </Button>
           </div>
-          <p className="mt-2 text-xs text-gray-500">Cart and wishlist open in the next update.</p>
 
           <div className="mt-8">
             <h2 className="mb-2 text-lg">Description</h2>

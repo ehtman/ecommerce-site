@@ -28,6 +28,8 @@ import ProductDetailPage from '../pages/public/ProductDetailPage';
 // Customer pages
 import ProfilePage from '../pages/customer/ProfilePage';
 import AddressesPage from '../pages/customer/AddressesPage';
+import CartPage from '../pages/customer/CartPage'; // branch 14
+import WishlistPage from '../pages/customer/WishlistPage'; // branch 14
 
 // Admin pages are LAZY-LOADED ("code splitting"): `lazy(() => import(...))` puts them in a
 // separate JavaScript file that the browser downloads only when an admin page is opened.
@@ -60,11 +62,16 @@ export default function AppRoutes() {
 
         {/* Only for logged-in customers */}
         <Route element={<ProtectedRoute />}>
+          {/* Branch 14: the cart. A guest who opens /cart (or clicks the Navbar icon) is sent
+              to /login?redirect=%2Fcart and comes back here after logging in. */}
+          <Route path="/cart" element={<CartPage />} />
           <Route path="/account" element={<AccountLayout />}>
             {/* /account → /account/profile, so the Profile tab is highlighted */}
             <Route index element={<Navigate to="profile" replace />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="addresses" element={<AddressesPage />} />
+            {/* Branch 14: saved products, as a tab of the account area */}
+            <Route path="wishlist" element={<WishlistPage />} />
           </Route>
         </Route>
 
