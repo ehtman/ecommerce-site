@@ -3,7 +3,8 @@
  *
  * WHAT: formatDate (dates for people) and applyServerErrors (server field errors → form).
  * WHY:  The same formatting is needed on many pages. One helper = one look everywhere.
- * USED BY: auth pages and the profile page. Later branches add formatPrice, thumb…
+ * USED BY: auth pages and the profile page; formatPrice/discountPercent/thumb: catalog, cart
+ *          and order pages (13–15); paymentLabel: checkout and order pages (15).
  */
 
 // "2026-11-17T10:00:00.000Z" → "17 Nov 2026" (and "17 Nov 2026, 15:00" with time)
@@ -57,3 +58,8 @@ export const thumb = (url, size = 400) => {
   if (!url || !url.includes('/upload/')) return url;
   return url.replace('/upload/', `/upload/w_${size},h_${size},c_fill,f_auto,q_auto/`);
 };
+
+// ----- Checkout + orders (branch 15) -----
+
+// "COD" → "Cash on Delivery", "CARD" → "Card (Stripe)": what people read instead of codes
+export const paymentLabel = (method) => (method === 'CARD' ? 'Card (Stripe)' : 'Cash on Delivery');

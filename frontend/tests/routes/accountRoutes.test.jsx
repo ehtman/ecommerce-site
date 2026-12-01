@@ -31,14 +31,15 @@ describe('/account/addresses guard', () => {
   });
 });
 
-describe('AccountLayout tabs (branches 12 + 14)', () => {
-  it('shows exactly Profile, Addresses and Wishlist, and switches between them', async () => {
+describe('AccountLayout tabs (branches 12, 14, 15)', () => {
+  it('shows exactly Profile, Addresses, Orders and Wishlist, and switches between them', async () => {
     const { user } = renderApp('/account/profile', { preloadedState: loggedInAs(customer) });
     const nav = screen.getByRole('navigation', { name: 'Account' });
     const links = nav.querySelectorAll('a');
     expect([...links].map((a) => a.textContent.trim())).toEqual([
       'Profile',
       'Addresses',
+      'Orders',
       'Wishlist',
     ]);
 

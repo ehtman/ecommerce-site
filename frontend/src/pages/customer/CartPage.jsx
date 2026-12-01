@@ -251,9 +251,8 @@ export default function CartPage() {
             <Button
               className="w-full"
               disabled={cart.hasIssues || cart.itemCount === 0 || cart.updating}
-              // Branch 15: /checkout (CheckoutPage) arrives with the checkout-orders module.
-              // Until then this URL shows the 404 page. The server re-checks stock and prices
-              // when the order is placed, so the cart here is only a preview.
+              // Branch 15: the 3-step CheckoutPage. The server re-checks stock and prices when
+              // the order is placed, so the cart here is only a preview.
               onClick={() => navigate('/checkout')}
             >
               Proceed to checkout

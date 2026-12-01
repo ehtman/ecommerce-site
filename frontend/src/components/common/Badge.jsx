@@ -3,6 +3,7 @@
  *
  * WHAT: the shadcn/ui Badge (src/components/ui/badge.jsx) with our colour names.
  * WHY:  Pages say <Badge color="green"> and get the same look everywhere.
+ * USED BY: ProfilePage (role and email status). StatusBadge (branch 15): order pages.
  */
 import { cn } from 'cn';
 import { Badge as UIBadge } from '@/components/ui/badge';
@@ -28,4 +29,25 @@ export default function Badge({ color = 'gray', children, className = '' }) {
       {children}
     </UIBadge>
   );
+}
+
+// ----- Branch 15: order and payment statuses -----
+
+// One colour per status word. Order statuses: pending → … → delivered / cancelled.
+// Payment statuses (pending, paid, failed, refunded) reuse the same colours.
+const STATUS_COLORS = {
+  pending: 'amber', // waiting for someone to act
+  confirmed: 'blue',
+  processing: 'blue',
+  shipped: 'blue',
+  delivered: 'green', // finished well
+  paid: 'green',
+  cancelled: 'red', // finished badly
+  failed: 'red',
+  refunded: 'gray',
+};
+
+// <StatusBadge status="shipped" /> → a blue "SHIPPED" label (unknown words fall back to gray)
+export function StatusBadge({ status }) {
+  return <Badge color={STATUS_COLORS[status] || 'gray'}>{status}</Badge>;
 }

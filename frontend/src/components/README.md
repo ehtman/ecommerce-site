@@ -9,5 +9,6 @@ Reusable UI building blocks. A component lives here when **two or more** pages u
 | [`checkout/`](checkout/README.md) | Checkout pieces: AddressForm (also used by the Addresses page)                                                                                                                       |
 | [`layout/`](layout/README.md)     | Parts of the page frame: Navbar, Footer, UnverifiedBanner                                                                                                                            |
 | [`product/`](product/README.md)   | Product pieces: ProductCard, ProductGrid, FilterSidebar (branch 13)                                                                                                                  |
+| [`order/`](order/README.md)       | Order pieces shared by checkout, order pages and (17) admin: timeline, items, totals, address                                                                                        |
 
-Later branches add `order/` and `admin/` folders.
+Later branches add the `admin/` folder.

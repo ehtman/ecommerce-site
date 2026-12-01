@@ -33,6 +33,7 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **jsdom**                        | A fake browser DOM running in Node.js, used by tests                                                          |
 | **JSX**                          | HTML-like syntax inside JavaScript: `<Button>Save</Button>`                                                   |
 | **layout route**                 | A route without a path that wraps child pages (Navbar + `<Outlet/>` + Footer)                                 |
+| **lazy initializer**             | A function given as initial state; called when a store/state is created (e.g. to read sessionStorage)         |
 | **lazy loading**                 | Loading a component's code only when it is first needed                                                       |
 | **localStorage**                 | Browser key-value storage that survives reloads; readable by any script on the page                           |
 | **MSW**                          | Mock Service Worker: intercepts HTTP requests in tests and answers with fake data                             |
@@ -41,6 +42,7 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **origin**                       | scheme + host + port, e.g. `http://localhost:5173`                                                            |
 | **pagination** / **meta**        | Showing a list in pages; the API sends `meta = { page, limit, total, pages }`                                 |
 | **pessimistic update**           | Wait for the server's OK, then change the screen                                                              |
+| **polling**                      | Asking the server again at an interval until something changes                                                |
 | **preflight**                    | The `OPTIONS` request a browser sends before a "non-simple" cross-origin request                              |
 | **props**                        | The inputs a parent passes to a component                                                                     |
 | **query string** / search params | The `?key=value&…` part of a URL; `useSearchParams` reads and writes it                                       |
@@ -51,6 +53,7 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **rollback**                     | Putting the remembered previous state back after a failed optimistic update                                   |
 | **schema** (Zod)                 | A description of valid data plus error messages                                                               |
 | **selector**                     | A function that reads one piece of the Redux state                                                            |
+| **sessionStorage**               | Browser storage that lives as long as the tab (survives refresh, not a new tab)                               |
 | **skeleton screen**              | Grey placeholder shapes shown while content loads                                                             |
 | **slice**                        | One part of the Redux state with its reducers and actions (`authSlice`)                                       |
 | **slug**                         | A readable, URL-safe name (`cotton-t-shirt`) used in `/product/:slug`                                         |
@@ -60,6 +63,7 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **state**                        | A component's (or the store's) memory that triggers re-renders when changed                                   |
 | **store**                        | The single Redux object holding global state                                                                  |
 | **StrictMode**                   | Dev-only React mode that double-runs effects to reveal bugs                                                   |
+| **Stripe Checkout**              | A payment page hosted by Stripe; we redirect to it and never touch card numbers                               |
 | **throttle**                     | Act at most once per time window (unlike debounce, it fires while changes continue)                           |
 | **thunk**                        | A function for async Redux work that can dispatch actions (`createAsyncThunk`)                                |
 | **toast**                        | A small pop-up message that disappears after a few seconds                                                    |
@@ -67,4 +71,6 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **URL as state**                 | Keeping shareable UI state (filters, page) in the URL instead of component state                              |
 | **Vite**                         | The build tool and dev server                                                                                 |
 | **Vitest**                       | The test runner (Jest-compatible, built on Vite)                                                              |
+| **webhook**                      | A request a service (Stripe) sends to OUR server to report an event, signed so it can't be faked              |
+| **wizard**                       | A form split into steps (address → payment → review), one decision per step                                   |
 | **XSS**                          | Cross-site scripting: an attacker's JavaScript runs on our page                                               |
