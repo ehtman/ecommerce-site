@@ -13,6 +13,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
 import uiReducer from './slices/uiSlice';
+import categoryReducer from './slices/categorySlice';
 import { clearToken, saveToken } from '../utils/storage';
 
 /**
@@ -39,6 +40,7 @@ export function setupStore(preloadedState) {
     reducer: {
       auth: authReducer,
       ui: uiReducer,
+      category: categoryReducer, // branch 13: { list, status } – shared product categories
     },
     preloadedState, // undefined → each slice uses its own initial state
   });
