@@ -2,6 +2,36 @@
 
 All notable changes, one section per learning branch. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## [13] Catalog – branch `13-catalog`
+
+### Added
+
+- Real home page: category tiles, featured products, new arrivals (loaded in parallel), benefits row; hero gets a "Shop now" button next to the existing role-based CTA.
+- Shop page `/shop`: debounced search, filter sidebar (category tree incl. sub-categories, debounced price range, minimum rating, brand, in stock only), sort menu, pagination; every filter lives in the URL query string; phone filter drawer (Escape / backdrop / ✕ close).
+- Product page `/product/:slug`: gallery with thumbnails, brand, rating, price with discount, stock status ("In stock" / "Only N left" / "Out of stock"), quantity selector limited to min(10, stock) (BR-04), description, specifications table, reviews placeholder, "You may also like".
+- Loading skeletons, empty states (with "Clear filters"), error states (with "Try again") and a friendly "Product not found" (404).
+- `productApi` (list, getBySlug, brands), `categoryApi` (list), `categorySlice` (load-once thunk with `condition`), `ui.filterDrawerOpen`.
+- Components: `PriceTag`, `RatingStars` (display), `QuantitySelector`, `Pagination`, `ProductCard`, `ProductGrid`, `FilterSidebar`. Hooks: `useDebounce`, `useDebouncedParam`.
+- "Shop" link in the Navbar (desktop + mobile drawer).
+- Docs: module 13 guide, mind map 13, concepts 12 (URL as state, debouncing) and 13 (data fetching, UI states, pagination UX).
+- 64 new tests (275 total), coverage ~99% lines.
+
+### Changed – UI on shadcn/ui
+
+- Pagination and QuantitySelector on shadcn buttons; ProductCard, product gallery and review placeholder on shadcn `Card` (Card gained `asChild`); FilterSidebar and ShopPage controls on shadcn Button, Input and NativeSelect; product specifications in a shadcn `Table`. The mobile filter drawer keeps its own markup (like Modal) with shadcn styles.
+
+### Differences from the reference client
+
+- `categoryApi` lives in `api/shopApi.js` (per the contract), not in `productApi.js`.
+- `categorySlice` helpers are `topCategories(list)` / `childCategories(list, parentId)` plus `selectCategories` / `selectCategoryStatus` (reference: `selectTopCategories`, `selectChildren`).
+- Categories are fetched by the pages that need them (HomePage, ShopPage) instead of `App.jsx`; the thunk's `condition` still makes it one request per visit.
+- Debounced inputs use `useDebouncedParam` (in `hooks/useDebounce.js`) instead of `useEffect` + `eslint-disable` for syncing with the URL; the search box is on the shop page (reference: Navbar search form).
+- Data fetching stores "which request this answer belongs to" (`key`) and derives `loading`, plus an `ignore` flag against late answers (react-hooks v7 lint forbids `setState` synchronously in effects).
+- Product details render as `<ProductDetails key={product._id} />` so image/quantity reset on navigation.
+- `ProductCard` has no cart button/wishlist heart yet (`Branch 14:` comments mark the spots). On the product page "Add to cart" and the wishlist button are rendered **disabled** with `Branch 14:` comments; reviews are a placeholder marked `Branch 16:`.
+- Uses the existing `CardSkeleton` (reference: `ProductCardSkeleton`).
+- The home page shows ONE skeleton row (4 cards) while loading and renders "New arrivals" only after loading, so the unchanged branch-11 test (exactly 4 `card-skeleton`) still passes.
+
 ## [12] Account – branch `12-account`
 
 ### Added
