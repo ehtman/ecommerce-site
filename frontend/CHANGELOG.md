@@ -2,6 +2,37 @@
 
 All notable changes, one section per learning branch. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## [15] Checkout + orders – branch `15-checkout-orders`
+
+### Added
+
+- **Checkout wizard** (`/checkout`): address → payment → review, with a progress stepper (`aria-current="step"`), default address pre-selected, "Add new address" modal, step validation, order note, server-side coupon preview (apply/remove, format checked with Zod first), "Place order".
+- **Payments**: cash on delivery, and card via Stripe Checkout when `VITE_PAYMENT_CARD_ENABLED=true` (`paymentApi.createCheckoutSession` → https-only `redirectToPayment`). Requests carry choices only, never prices.
+- **Error handling**: 403 unverified email → notice with "Resend verification email" + yellow banner; 409 out of stock → list of items + "Go to cart"; failed Stripe session → order page with "Pay now".
+- **Wizard state**: `checkoutSlice` (`step`, `addressId`, `paymentMethod`, `note`, `couponCode`) with a lazy initial state from `sessionStorage` and `persistCheckout()`; reset after ordering and on logout.
+- **Order success page** (`/order-success/:id`): thank you for COD; for card orders polls the order every 3 s (max 10) until Stripe's webhook marks it paid; "not confirmed yet" and "payment failed" states.
+- **My orders** (`/account/orders`): status filter and pagination stored in the URL, skeletons, empty states. **Order detail** (`/account/orders/:id`): items, status timeline, totals, payment, tracking number, address, note, cancel with confirmation and optional reason, "Pay now" for unpaid card orders.
+- **Components**: `OrderTimeline`, `OrderItems`, `OrderTotals`, `AddressBlock` (`components/order/OrderParts.jsx`), `StatusBadge`.
+- **Navigation**: "Orders" account tab, "My orders" in the account menu and the mobile drawer.
+- **Tests**: 85 new tests (416 total), coverage ~99% lines.
+- **Docs**: module guide 15, mind map 15, concepts 15 (multi-step forms and wizard state) and 16 (payments from the frontend), folder READMEs.
+
+### Changed – UI on shadcn/ui
+
+- `StatusBadge` on the shadcn Badge; checkout steps, order summary, order list and order detail on shadcn `Card`; coupon field on shadcn Label + Input; status filter on NativeSelect. Address and payment choices stay native radio inputs (styled tiles).
+
+### Differences from the reference client
+
+- Card redirect uses `redirectToPayment()` (https only, `window.location.assign`) instead of `window.location.href = url`.
+- Checkout derives the visible step (no address → step 1) and sends the customer back to step 1 when a remembered address disappeared; a new address from the modal is selected immediately (the reference could re-select the default because the list reloaded later).
+- A remembered coupon is re-validated once on mount (no `eslint-disable` effects); unknown/expired coupons show the reason under the field instead of a toast; Enter applies the coupon.
+- A 403 on place order marks the stored user unverified, so the verify notice and the banner appear.
+- Card order placement shows "Taking you to secure payment…" while leaving; Stripe session errors lead to the order page.
+- Orders list keeps `status`/`page` in the URL (reference: component state) and ignores stale responses.
+- Order success handles `paymentStatus: 'failed'` and cancelled card orders; the cancel dialog uses a labelled `Textarea` and a "Keep order" button.
+- `OrderTimeline` uses `<ol aria-label>`, `aria-current` and a red ✕ icon for a cancelled current status.
+- Stacked on 12–14: uses the real `addressApi`/`AddressForm`/`Select`/`Textarea` (12), `formatPrice`/`thumb`/`Pagination` (13) and `cartApi`/`cartSlice`/`CartPage` (14); `MAX_ADDRESSES` comes from branch 12. The checkout tests install the order mock's own `/addresses` + `/cart` copies (`checkoutStoreHandlers`) with `server.use()`.
+
 ## [14] Cart + wishlist – branch `14-cart-wishlist`
 
 ### Added

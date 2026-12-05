@@ -8,6 +8,7 @@
  * USED BY: layouts/MainLayout.jsx.
  * BRANCH 14: cart and wishlist icons with live counts (badges) for guests and customers.
  *       (The product search box lives on the shop page, pages/public/ShopPage.jsx, not here.)
+ * BRANCH 15: "My orders" links (account menu + mobile drawer, customers only).
  *
  * UI: shadcn/ui DropdownMenu (account menu) and Sheet (mobile drawer), both on Radix:
  *     keyboard support, focus handling and aria-expanded come for free.
@@ -21,7 +22,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Heart, LogOut, Menu, ShoppingCart, User, X, LayoutDashboard } from 'lucide-react';
+import { Heart, LogOut, Menu, ShoppingCart, User, X, LayoutDashboard, Package } from 'lucide-react';
 import { Button as UIButton, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -148,6 +149,14 @@ export default function Navbar() {
                     </Link>
                   </DropdownMenuItem>
                 )}
+                {/* Branch 15: customers jump straight to their orders */}
+                {!isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/account/orders">
+                      <Package aria-hidden="true" /> My orders
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem variant="destructive" onSelect={handleLogout}>
                   <LogOut aria-hidden="true" /> Logout
                 </DropdownMenuItem>
@@ -200,6 +209,11 @@ export default function Navbar() {
                 >
                   {isAdmin ? 'Admin panel' : 'My account'}
                 </Link>
+                {!isAdmin && (
+                  <Link to="/account/orders" onClick={closeMobile} className={drawerLink}>
+                    My orders
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}

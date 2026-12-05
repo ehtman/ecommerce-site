@@ -2,7 +2,7 @@
  * src/store/index.js – creates the Redux STORE: the one object that holds all global state.
  *
  * WHAT: configureStore() combines our slices into one state tree:
- *         { auth: { user, token, status }, ui: { mobileMenuOpen } }
+ *         { auth, ui, category (13), cart, wishlist (14), checkout (15) }
  *       It also adds the thunk middleware (for async actions) and Redux DevTools support.
  * WHY A FUNCTION (setupStore)? Tests create a FRESH store for every test, optionally with a
  *       ready-made state ("preloadedState"), so tests never leak into each other.
@@ -16,6 +16,7 @@ import uiReducer from './slices/uiSlice';
 import categoryReducer from './slices/categorySlice';
 import cartReducer from './slices/cartSlice'; // branch 14
 import wishlistReducer from './slices/wishlistSlice'; // branch 14
+import checkoutReducer, { CHECKOUT_STORAGE_KEY } from './slices/checkoutSlice';
 import { clearToken, saveToken } from '../utils/storage';
 
 /**
@@ -36,6 +37,26 @@ export function persistToken(store) {
   });
 }
 
+/**
+ * Keeps sessionStorage in sync with state.checkout (branch 15), so a page refresh in the
+ * middle of checkout keeps the chosen step, address, payment method, note and coupon.
+ * Same idea as persistToken: compare first, write only when the wizard really changed.
+ * Redux never changes state in place, so `!==` is enough to detect a change.
+ */
+export function persistCheckout(store) {
+  let last = store.getState().checkout;
+  return store.subscribe(() => {
+    const { checkout } = store.getState();
+    if (checkout === last) return; // another slice changed → nothing to save
+    last = checkout;
+    try {
+      sessionStorage.setItem(CHECKOUT_STORAGE_KEY, JSON.stringify(checkout));
+    } catch {
+      // storage blocked (privacy mode): checkout still works, it just won't survive a refresh
+    }
+  });
+}
+
 // Builds a new store. Later branches add their reducers here (cart, wishlist, category…).
 export function setupStore(preloadedState) {
   const store = configureStore({
@@ -45,10 +66,12 @@ export function setupStore(preloadedState) {
       category: categoryReducer, // branch 13: { list, status } – shared product categories
       cart: cartReducer, // branch 14: the server's cart (items + totals)
       wishlist: wishlistReducer, // branch 14: saved product ids + cards
+      checkout: checkoutReducer, // the 3-step checkout wizard (branch 15)
     },
     preloadedState, // undefined → each slice uses its own initial state
   });
   persistToken(store);
+  persistCheckout(store);
   return store;
 }
 

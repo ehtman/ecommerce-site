@@ -9,6 +9,7 @@
  *            anyone can skip our React app and call the API directly ("never trust the client").
  * USED BY: LoginPage, RegisterPage, AdminLoginPage, EmailPages (through zodResolver).
  *          Branch 12: ProfilePage (profile + change password) and AddressForm.
+ *          Branch 15: CheckoutPage (couponCodeSchema).
  * SEE: docs/concepts/07-forms-and-validation-rhf-zod.md
  */
 import { z } from 'zod';
@@ -116,3 +117,15 @@ export const addressSchema = z.object({
     .regex(/^\d{5}$/, 'Postal code must be 5 digits'),
   isDefault: z.boolean().optional(), // the "Make this my default address" checkbox
 });
+
+// ----- Checkout (branch 15) -----
+
+// Coupon box on the review step. Codes are 3–20 letters/digits (the server's coupon rule),
+// so "!!" or "A" can be rejected instantly, without asking the server.
+// .toUpperCase() lets the customer type "welcome10" and still send "WELCOME10".
+export const couponCodeSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a coupon code')
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{3,20}$/, 'Coupon code must be 3–20 letters or digits');

@@ -4,7 +4,8 @@
  * WHAT: Settings read from the environment (VITE_* variables) and app-wide constants.
  * WHY:  "Magic values" typed in many files are easy to mistype. Naming them once here
  *       makes the code readable and safe to change.
- * USED BY: api/axios.js, store/slices/authSlice.js, routes/guards.jsx, auth pages.
+ * USED BY: api/axios.js, store/slices/authSlice.js, routes/guards.jsx, auth pages, and the
+ *          checkout/order pages (branch 15).
  *
  * ABOUT import.meta.env: Vite replaces `import.meta.env.VITE_SOMETHING` with the value from
  * `.env` WHEN IT BUILDS the app. Only names starting with VITE_ are exposed, and they end up
@@ -90,3 +91,34 @@ export const SORT_OPTIONS = [
 
 // The "minimum rating" radio buttons of the filter sidebar (4★ & up, 3★ & up, 2★ & up)
 export const RATING_FILTERS = [4, 3, 2];
+
+// ----- Checkout + orders (branch 15) -----
+
+// Every status an order can have, in the order it normally moves through them.
+// Same values as the server's ORDER_STATUS. Used for the "filter by status" dropdown.
+export const ORDER_STATUSES = [
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
+];
+
+// A CUSTOMER may cancel only before the shop starts packing (server: isCancellableByCustomer).
+// The server checks this again; we only use it to hide the "Cancel order" button.
+export const CUSTOMER_CANCELLABLE = ['pending', 'confirmed'];
+
+// How an order is paid. The values are exactly what POST /orders expects.
+export const PAYMENT_METHODS = Object.freeze({ COD: 'COD', CARD: 'CARD' });
+
+// MAX_ADDRESSES (5) is defined in the Account block above (branch 12); checkout reuses it.
+
+// Limits copied from the server's order validation (note on an order, reason for cancelling)
+export const ORDER_NOTE_MAX = 300;
+export const CANCEL_REASON_MAX = 200;
+
+// After Stripe sends the customer back, the order becomes "paid" only when Stripe's WEBHOOK
+// reaches our server (a few seconds later). The success page asks again every 3 s, 10 times.
+export const PAYMENT_POLL_INTERVAL_MS = 3000;
+export const PAYMENT_POLL_MAX_TRIES = 10;

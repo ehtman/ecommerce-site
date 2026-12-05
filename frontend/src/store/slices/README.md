@@ -8,4 +8,4 @@
 | `uiSlice.js`            | `{ mobileMenuOpen, filterDrawerOpen }`                                                                                          | `setMobileMenu(bool)`, `setFilterDrawer(bool)` (13)                                                                                           | `selectMobileMenuOpen`, `selectFilterDrawerOpen`                                                       |
 | `categorySlice.js`      | `{ list, status }` with status `'idle'`, `'loading'` or `'loaded'` (13)                                                         | thunk `fetchCategories` (runs only when `idle`: loaded once per visit)                                                                        | `selectCategories`, `selectCategoryStatus`; helpers `topCategories(list)`, `childCategories(list, id)` |
 
-Later branches add `checkoutSlice` (15).
+| `checkoutSlice.js` (15) | `{ step, addressId, paymentMethod, note, couponCode }`; lazy initial state from `sessionStorage` | `setStep`, `setAddress`, `setPaymentMethod`, `setNote`, `setCouponCode`, `resetCheckout`; resets on `logout` | `selectCheckout` |

@@ -1,11 +1,12 @@
 /**
- * src/api/shopApi.js – API functions for the customer's "shop" data (addresses, categories, …).
+ * src/api/shopApi.js – API functions for the customer's "shop" data (addresses, categories,
+ *   cart, wishlist, orders, coupons, payments).
  *
  * WHAT: One NAMED export per backend module, one function per route: `addressApi` (12,
  *       server: shopease-learning/server/src/modules/addresses/address.routes.js),
  *       `categoryApi` (13), `cartApi` and `wishlistApi` (14, server module "cart-wishlist":
  *       every route needs a logged-in CUSTOMER token, admins get 403). Later branches APPEND
- *       their objects to this file: `orderApi`, `couponApi` and `paymentApi` (15).
+ *       their objects to this file; branch 15 added `orderApi`, `couponApi` and `paymentApi`.
  * WHY:  Pages never type URLs or HTTP methods. If the server renames a route, we change ONE line.
  * WHY ONE FILE? Each of these resources has only a handful of endpoints; one file per
  *       resource would be a lot of tiny files. Named exports keep them clearly separate.
@@ -16,7 +17,9 @@
  *       owner from our token (Authorization header), so a customer can only ever see their own.
  * USED BY: pages/customer/AddressesPage.jsx, components/checkout/AddressForm.jsx (addressApi);
  *          store/slices/categorySlice.js (categoryApi);
- *          store/slices/cartSlice.js, store/slices/wishlistSlice.js (cartApi, wishlistApi).
+ *          store/slices/cartSlice.js, store/slices/wishlistSlice.js (cartApi, wishlistApi);
+ *          CheckoutPage, OrderSuccessPage, OrdersPage, OrderDetailPage (orderApi, couponApi,
+ *          paymentApi). Order lists also carry `meta` ({ page, limit, total, pages }).
  */
 import api from './axios';
 
@@ -74,4 +77,34 @@ export const wishlistApi = {
   add: (productId) => api.post(`/wishlist/${productId}`),
   // DELETE /api/wishlist/:productId – forget a product
   remove: (productId) => api.delete(`/wishlist/${productId}`),
+};
+
+// ----- Orders (branch 15) – server: modules/orders/order.routes.js -----
+export const orderApi = {
+  // POST /api/orders  { addressId, paymentMethod, couponCode?, note? } → the new order (201).
+  // We send only CHOICES (which address, which coupon). Prices are never sent: the server
+  // reads the cart from its own database and calculates every number itself.
+  // Errors: 403 email not verified, 409 items unavailable (errors = [{ name, reason }]).
+  place: (body) => api.post('/orders', body),
+  // GET /api/orders/my?page=&status= → data: orders, meta: { page, limit, total, pages }
+  myOrders: (params) => api.get('/orders/my', { params }),
+  // GET /api/orders/:id → one order with statusHistory (404 if it is not ours)
+  get: (id) => api.get(`/orders/${id}`),
+  // PATCH /api/orders/:id/cancel  { reason? } – only while pending/confirmed (else 400)
+  cancel: (id, reason) => api.patch(`/orders/${id}/cancel`, { reason }),
+};
+
+// ----- Coupons (branch 15) -----
+export const couponApi = {
+  // POST /api/coupons/validate  { code } → a PREVIEW of the totals with this coupon:
+  // { code, type, value, itemsPrice, discountPrice, shippingPrice, totalPrice }.
+  // Nothing is saved; the coupon is checked AGAIN when the order is placed.
+  validate: (code) => api.post('/coupons/validate', { code }),
+};
+
+// ----- Payments (branch 15) -----
+export const paymentApi = {
+  // POST /api/payments/checkout-session  { orderId } → { url } of a Stripe Checkout page.
+  // The amount is taken from the order ON THE SERVER, never from us.
+  createCheckoutSession: (orderId) => api.post('/payments/checkout-session', { orderId }),
 };
