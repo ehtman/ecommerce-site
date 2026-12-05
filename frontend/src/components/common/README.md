@@ -18,4 +18,6 @@ All of them are thin wrappers around the shadcn/ui primitives in `../ui/` (same 
 | `QuantitySelector.jsx` | `QuantitySelector` (− n +, bounded by `min`/`max`, controlled) – branch 13                                        | ProductDetailPage                                                    |
 | `Pagination.jsx`       | `Pagination` (‹ up to 5 numbers ›, `aria-current`, hidden for one page) – branch 13                               | ShopPage, OrdersPage                                                 |
 
-Later: `RatingStars` input mode (16), `ImageUploader` (17).
+Later: `ImageUploader` (17).
+
+Branch 16: `RatingStars.jsx` gets an **input mode** (`onChange` given → `RatingInput`, a keyboard-accessible radio group: arrows, Home/End, one Tab stop, `aria-invalid` + `aria-describedby`). Used by `ReviewSection`'s form. See [concept 17](../../../docs/concepts/17-accessible-inputs-and-server-eligibility.md).

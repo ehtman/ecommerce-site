@@ -63,3 +63,13 @@ Override one endpoint in a single test:
 ```js
 server.use(http.post(url('/auth/login'), () => fail(429, 'Too many requests')));
 ```
+
+Branch 16 (reviews):
+
+| Path                                | What it holds                                                                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `msw/fixtures/reviews.js`           | `reviewProduct`, 7 `otherReviews` (2 pages), `myReview`, the server's eligibility `REASONS`                             |
+| `msw/handlers/reviews.js`           | `reviewHandlers` (spread into `handlers.js`), an in-memory `reviewsDb` that recalculates the rating, `resetReviewsDb()` |
+| `unit/reviews.test.js`              | `reviewSchema`, `reviewApi`                                                                                             |
+| `components/RatingStars.test.jsx`   | display mode + keyboard-accessible input mode                                                                           |
+| `components/ReviewSection.test.jsx` | the review flows on `/product/:slug` for guest, admin and customers                                                     |

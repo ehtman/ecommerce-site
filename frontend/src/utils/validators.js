@@ -9,11 +9,11 @@
  *            anyone can skip our React app and call the API directly ("never trust the client").
  * USED BY: LoginPage, RegisterPage, AdminLoginPage, EmailPages (through zodResolver).
  *          Branch 12: ProfilePage (profile + change password) and AddressForm.
- *          Branch 15: CheckoutPage (couponCodeSchema).
+ *          Branch 15: CheckoutPage (couponCodeSchema). Branch 16: ReviewSection (reviewSchema).
  * SEE: docs/concepts/07-forms-and-validation-rhf-zod.md
  */
 import { z } from 'zod';
-import { ADDRESS_LABELS, PROVINCES } from './constants';
+import { ADDRESS_LABELS, PROVINCES, REVIEW_LIMITS } from './constants';
 
 // Reusable email rule: remove spaces around it, must not be empty, must look like an email
 const email = z.string().trim().min(1, 'Email is required').email('Email is invalid');
@@ -129,3 +129,25 @@ export const couponCodeSchema = z
   .min(1, 'Enter a coupon code')
   .toUpperCase()
   .regex(/^[A-Z0-9]{3,20}$/, 'Coupon code must be 3–20 letters or digits');
+
+// ---------- Reviews (branch 16) ----------
+// Mirrors the server's reviewRules: rating 1–5 (whole stars), optional title ≤ 80,
+// comment 10–1000 characters. The rating starts at 0 in the form ("nothing chosen yet"),
+// so `.min(1, 'Choose a rating')` is the message a user sees when they forget the stars.
+export const reviewSchema = z.object({
+  rating: z
+    .number()
+    .int('Choose a whole number of stars')
+    .min(1, 'Choose a rating')
+    .max(5, 'Rating must be 1–5'),
+  title: z
+    .string()
+    .trim()
+    .max(REVIEW_LIMITS.TITLE_MAX, `Title must be at most ${REVIEW_LIMITS.TITLE_MAX} characters`)
+    .optional(),
+  comment: z
+    .string()
+    .trim()
+    .min(REVIEW_LIMITS.COMMENT_MIN, 'Comment must be 10–1000 characters')
+    .max(REVIEW_LIMITS.COMMENT_MAX, 'Comment must be 10–1000 characters'),
+});

@@ -12,4 +12,6 @@ Concept: [06 – Talking to the API](../../docs/concepts/06-talking-to-the-api-a
 | `shopApi.js`        | `addressApi` (list, create, update, remove, setDefault) for `/api/addresses` (12); `categoryApi.list` (13); `cartApi` (get, add, update, remove, clear) and `wishlistApi` (get, add, remove) (14; every cart call answers the full server-calculated cart); `orderApi` (place, myOrders, get, cancel), `couponApi.validate`, `paymentApi.createCheckoutSession` (15) | `AddressesPage`, `AddressForm`, `categorySlice`, `cartSlice`, `wishlistSlice`, checkout and order pages |
 
 Every function resolves to `{ success, message, data }` or rejects with `{ status, message, errors }`.
-Later branches add `reviewApi` (16), `adminApi` (17).
+Later branches add `adminApi` (17).
+
+Branch 16: `productApi.js` gets `reviewApi` (`list`, `eligibility`, `create`, `update`, `remove`) for `ReviewSection`.

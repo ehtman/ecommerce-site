@@ -83,10 +83,10 @@ describe('ProductDetailPage', () => {
     );
   });
 
-  it('has a reviews placeholder and related products from the same category', async () => {
+  it('has the reviews section (branch 16) and related products from the same category', async () => {
     const { user } = renderApp('/product/running-shoe');
-    expect(await screen.findByRole('heading', { name: 'Reviews' })).toBeInTheDocument();
-    expect(screen.getByText('Customer reviews are coming soon.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Customer reviews' })).toBeInTheDocument();
+    expect(screen.getByTestId('review-summary')).toBeInTheDocument();
     const related = (await screen.findByRole('heading', { name: 'You may also like' }))
       .parentElement;
     expect(within(related).getByRole('link', { name: 'Leather Boot' })).toBeInTheDocument();

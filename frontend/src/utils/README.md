@@ -11,3 +11,5 @@ Plain JavaScript helpers (no React). Easy to unit test.
 | `redirect.js`   | `safeRedirect` (open-redirect protection), `redirectToPayment` (branch 15: https-only `window.location.assign`)                                                                                                                                                                                                                                                                                                                                                                                                           | guards, Login/Register pages, CheckoutPage, OrderDetailPage |
 
 Later: product/coupon admin schemas (17).
+
+Branch 16: `constants.js` adds `REVIEW_LIMITS`, `REVIEWS_PER_PAGE`, `RATING_LABELS`; `validators.js` adds `reviewSchema`.

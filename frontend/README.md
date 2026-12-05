@@ -22,7 +22,7 @@ Every step is a git **branch**. Each branch holds everything from the step befor
 | 13  | `13-catalog`         | Categories, products, shop page with filters, product page                                                                                                                            | ✅ done    |
 | 14  | `14-cart-wishlist`   | Cart and wishlist pages, counts in the Navbar                                                                                                                                         | ✅ done    |
 | 15  | `15-checkout-orders` | Checkout (coupons, cash on delivery / Stripe card), orders pages                                                                                                                      | ✅ done    |
-| 16  | `16-reviews`         | Product reviews UI                                                                                                                                                                    | ⏳ planned |
+| 16  | `16-reviews`         | Product reviews UI: list + pagination, average/count, eligibility-driven write form, edit/delete own review, keyboard-accessible star rating                                          | ✅ done    |
 | 17  | `17-admin`           | Admin panel: dashboard, products, categories, inventory, orders, customers, reviews, coupons, reports                                                                                 | ⏳ planned |
 
 ```mermaid
@@ -121,6 +121,7 @@ Log in as the seeded admin at **http://localhost:5173/admin/login** (`admin@shop
 14. [Async thunks and the server as the source of truth](docs/concepts/14-async-thunks-server-truth.md)
 15. [Multi-step forms and wizard state](docs/concepts/15-multi-step-forms-and-wizard-state.md)
 16. [Payments from the frontend (redirects, and never trusting the client)](docs/concepts/16-payments-from-the-frontend.md)
+17. [Accessible custom inputs and UI driven by server eligibility](docs/concepts/17-accessible-inputs-and-server-eligibility.md)
 
 - [Glossary](docs/concepts/glossary.md)
 
@@ -132,6 +133,7 @@ Log in as the seeded admin at **http://localhost:5173/admin/login** (`admin@shop
 - [13 – Catalog](docs/mind-maps/13-catalog.md)
 - [14 – Cart + wishlist](docs/mind-maps/14-cart-wishlist.md)
 - [15 – Checkout + orders](docs/mind-maps/15-checkout-orders.md)
+- [16 – Reviews](docs/mind-maps/16-reviews.md)
 
 **Modules**
 
@@ -140,6 +142,7 @@ Log in as the seeded admin at **http://localhost:5173/admin/login** (`admin@shop
 - [13 – Catalog](docs/modules/13-catalog.md)
 - [14 – Cart + wishlist](docs/modules/14-cart-wishlist.md)
 - [15 – Checkout + orders](docs/modules/15-checkout-orders.md)
+- [16 – Reviews](docs/modules/16-reviews.md)
 
 **Guides**
 
