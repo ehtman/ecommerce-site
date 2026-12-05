@@ -109,6 +109,17 @@ export const ORDER_STATUSES = [
 // The server checks this again; we only use it to hide the "Cancel order" button.
 export const CUSTOMER_CANCELLABLE = ['pending', 'confirmed'];
 
+// Which status may follow which (the server's transition table, ORDER_TRANSITIONS). The admin
+// order page (branch 17) only offers these next steps; the server refuses any other jump.
+export const ORDER_TRANSITIONS = Object.freeze({
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['processing', 'cancelled'],
+  processing: ['shipped', 'cancelled'],
+  shipped: ['delivered'],
+  delivered: [],
+  cancelled: [],
+});
+
 // How an order is paid. The values are exactly what POST /orders expects.
 export const PAYMENT_METHODS = Object.freeze({ COD: 'COD', CARD: 'CARD' });
 
@@ -138,3 +149,26 @@ export const REVIEWS_PER_PAGE = 5;
 // The words a screen reader says for each star, and the hint under the stars.
 // Index 0 is unused so that RATING_LABELS[3] is the label for 3 stars.
 export const RATING_LABELS = Object.freeze(['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent']);
+
+// ----- Admin panel (branch 17) -----
+
+// Payment states an order can be in (filter on the admin Orders page). Same as the server.
+export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
+
+// Periods the dashboard can summarise. `value` is what GET /admin/dashboard/stats?range= expects.
+export const DASHBOARD_RANGES = [
+  { value: '7d', label: 'Last 7 days' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: '12m', label: 'Last 12 months' },
+];
+
+// Stock colours on the admin tables: red at LOW or less, amber at WARNING or less
+export const STOCK_LEVELS = Object.freeze({ LOW: 5, WARNING: 15 });
+
+// Image upload rules. They copy the server's upload middleware (multer: 2 MB, JPG/PNG/WEBP),
+// so a wrong file is refused in the browser before we waste a slow upload.
+export const IMAGE_UPLOAD = Object.freeze({
+  TYPES: ['image/jpeg', 'image/png', 'image/webp'],
+  MAX_BYTES: 2 * 1024 * 1024,
+  MAX_FILES: 5, // a product has at most 5 images
+});

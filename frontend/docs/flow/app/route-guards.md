@@ -1,6 +1,6 @@
 # Route guards – ProtectedRoute, AdminRoute, GuestRoute
 
-Three wrapper routes decide who may open which page: `ProtectedRoute` for logged-in customers, `AdminRoute` for admins and `GuestRoute` for logged-out visitors. They only improve the experience. The server's `protect`/`authorize` middleware is the real protection. Branch 15 adds `/checkout`, `/order-success/:id`, `/account/orders` and `/account/orders/:id` under `ProtectedRoute`.
+Three wrapper routes decide who may open which page: `ProtectedRoute` for logged-in customers, `AdminRoute` for admins and `GuestRoute` for logged-out visitors. They only improve the experience. The server's `protect`/`authorize` middleware is the real protection. Branch 17 adds the full admin panel behind `AdminRoute`: every admin page is its own lazy chunk.
 
 ```mermaid
 flowchart TD
@@ -9,7 +9,7 @@ flowchart TD
     M -->|"/admin/login"| G0b["GuestRoute<br/>no MainLayout, lazy AdminLoginPage"]
     M -->|"/cart, /checkout, /order-success/:id, /account/..."| P0["ProtectedRoute<br/>inside MainLayout"]
     M -->|"/admin, /admin/..."| A0["AdminRoute<br/>lazy admin pages"]
-    M -->|"/, /shop, /product/:slug, /verify-email, /forgot-password, /reset-password, any other"| PUB["No guard<br/>MainLayout + page or NotFoundPage"]
+    M -->|"/, /shop, /product/:slug, email pages, any other"| PUB["No guard<br/>MainLayout + page or NotFoundPage"]
 
     P0 --> P1{"status is checking?"}
     P1 -->|Yes| SPN["FullPageSpinner<br/>wait for fetchMe"]
@@ -17,7 +17,7 @@ flowchart TD
     P2 -->|No| P3["Navigate replace<br/>/login?redirect= encoded pathname + search"]
     P2 -->|Yes| P4{"user.role is customer?"}
     P4 -->|No| P5["Navigate replace /admin"]
-    P4 -->|Yes| P6["Outlet<br/>CartPage, CheckoutPage, OrderSuccessPage, or AccountLayout with<br/>index to profile, ProfilePage, AddressesPage, WishlistPage, OrdersPage, OrderDetailPage"]
+    P4 -->|Yes| P6["Outlet<br/>CartPage, CheckoutPage, OrderSuccessPage,<br/>AccountLayout: profile, addresses, wishlist, orders, orders/:id"]
 
     A0 --> A1{"status is checking?"}
     A1 -->|Yes| SPN
@@ -25,7 +25,8 @@ flowchart TD
     A2 -->|No| A3["Navigate replace /admin/login"]
     A2 -->|Yes| A4{"user.role is admin?"}
     A4 -->|No| A5["Navigate replace /"]
-    A4 -->|Yes| A6["Outlet<br/>AdminLayout + Suspense, AdminDashboardPage or NotFoundPage"]
+    A4 -->|Yes| A6["Outlet: AdminLayout<br/>sidebar LINKS + Suspense fallback FullPageSpinner"]
+    A6 --> A7["lazy page chunk for the admin URL<br/>index DashboardPage, products, products/new, products/:id/edit,<br/>categories, inventory, orders, orders/:id, customers, customers/:id,<br/>reviews, coupons, reports, or NotFoundPage"]
 
     G0 --> G1{"status is checking?"}
     G0b --> G1
@@ -38,4 +39,4 @@ flowchart TD
     G6 --> G7["Navigate replace to safe path"]
 ```
 
-**Files involved:** `src/routes/AppRoutes.jsx` (route tree, lazy admin pages), `src/routes/guards.jsx` (ProtectedRoute, AdminRoute, GuestRoute), `src/store/slices/authSlice.js` (selectCurrentUser, selectAuthStatus), `src/utils/constants.js` (ROLES), `src/utils/redirect.js` (safeRedirect), `src/components/common/Spinner.jsx` (FullPageSpinner), `src/layouts/MainLayout.jsx`, `src/layouts/AccountLayout.jsx` (Orders tab added), `src/layouts/AdminLayout.jsx`, `src/pages/customer/CheckoutPage.jsx`, `src/pages/customer/OrderSuccessPage.jsx`, `src/pages/customer/OrdersPage.jsx`, `src/pages/customer/OrderDetailPage.jsx`.
+**Files involved:** `src/routes/AppRoutes.jsx` (route tree, lazy admin pages), `src/routes/guards.jsx` (ProtectedRoute, AdminRoute, GuestRoute), `src/store/slices/authSlice.js` (selectCurrentUser, selectAuthStatus), `src/utils/constants.js` (ROLES), `src/utils/redirect.js` (safeRedirect), `src/components/common/Spinner.jsx` (FullPageSpinner), `src/layouts/MainLayout.jsx`, `src/layouts/AccountLayout.jsx`, `src/layouts/AdminLayout.jsx` (LINKS sidebar, Suspense), `src/pages/admin/*` (lazy admin pages).

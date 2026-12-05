@@ -2,6 +2,7 @@
  * src/components/common/EmptyState.jsx – "nothing here yet" box (empty cart, no orders…).
  *
  * WHAT: a dashed shadcn/ui Card with an icon, a title, an optional message and action.
+ * USED BY: catalog, cart, wishlist, order and admin pages (empty lists, "not found" states).
  */
 import { Inbox } from 'lucide-react';
 import { Card } from '@/components/ui/card';

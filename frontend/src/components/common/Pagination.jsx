@@ -10,7 +10,7 @@
  * UI:   shadcn/ui buttons (outline; the current page is the solid primary one). They stay
  *       <button>s because the parent changes the page in code (onChange), not by a link.
  * A11Y: <nav aria-label="Pagination">, and aria-current="page" marks where you are.
- * USED BY: pages/public/ShopPage.jsx. Later: order and admin lists.
+ * USED BY: ShopPage, OrdersPage, ReviewSection and the admin list pages.
  * SEE: docs/concepts/13-data-fetching-and-ui-states.md (pagination UX)
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react';

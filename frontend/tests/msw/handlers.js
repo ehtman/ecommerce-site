@@ -26,6 +26,7 @@ import { catalogHandlers } from './handlers/catalog'; // branch 13: categories +
 import { cartHandlers } from './handlers/cart'; // branch 14: cart + wishlist
 import { orderHandlers } from './handlers/orders.js'; // branch 15: checkout + orders
 import { reviewHandlers } from './handlers/reviews'; // branch 16
+import { adminHandlers } from './handlers/admin'; // branch 17: admin panel endpoints
 
 // Full URL of an endpoint, e.g. url('/auth/login') → http://localhost:5000/api/auth/login
 export const url = (path) => `${API_URL}${path}`;
@@ -128,6 +129,9 @@ export const handlers = [
   }),
 
   ...accountHandlers(),
+  // branch 17 early: its GET /orders/:id and DELETE /reviews/:id answer only for the admin
+  // token and fall through for customers (to the branch 15/16 mocks below)
+  ...adminHandlers, // branch 17
   // branch 16 BEFORE 13: its GET /products/:slug answers only for the review product and
   // falls through (undefined) for every other slug, while 13's answers 404 for unknown slugs
   ...reviewHandlers, // branch 16: products/:slug (review product), reviews, eligibility

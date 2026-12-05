@@ -42,7 +42,21 @@ import OrderDetailPage from '../pages/customer/OrderDetailPage';
 // A lazy component must be inside <Suspense> (App.jsx / AdminLayout), which shows a
 // spinner while the file downloads.
 const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage'));
-const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
+// Branch 17: every admin page is its own lazy "chunk". Opening /admin/coupons downloads only
+// the coupons code; recharts (big) is only downloaded with the Dashboard and Reports pages.
+// See docs/concepts/18-code-splitting-lazy-loading.md
+const DashboardPage = lazy(() => import('../pages/admin/DashboardPage'));
+const ProductsPage = lazy(() => import('../pages/admin/ProductsPage'));
+const ProductFormPage = lazy(() => import('../pages/admin/ProductFormPage'));
+const CategoriesPage = lazy(() => import('../pages/admin/CategoriesPage'));
+const InventoryPage = lazy(() => import('../pages/admin/InventoryPage'));
+const AdminOrdersPage = lazy(() => import('../pages/admin/OrdersPage'));
+const AdminOrderDetailPage = lazy(() => import('../pages/admin/OrderDetailPage'));
+const CustomersPage = lazy(() => import('../pages/admin/CustomersPage'));
+const CustomerDetailPage = lazy(() => import('../pages/admin/CustomerDetailPage'));
+const ReviewsPage = lazy(() => import('../pages/admin/ReviewsPage'));
+const CouponsPage = lazy(() => import('../pages/admin/CouponsPage'));
+const ReportsPage = lazy(() => import('../pages/admin/ReportsPage'));
 
 export default function AppRoutes() {
   return (
@@ -98,8 +112,21 @@ export default function AppRoutes() {
 
       <Route element={<AdminRoute />}>
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminDashboardPage />} />
-          {/* Unknown admin URLs (or pages from later branches) → 404 inside the admin frame */}
+          <Route index element={<DashboardPage />} />
+          {/* Relative paths: "products" here means /admin/products */}
+          <Route path="products" element={<ProductsPage />} />
+          <Route path="products/new" element={<ProductFormPage />} />
+          <Route path="products/:id/edit" element={<ProductFormPage />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="inventory" element={<InventoryPage />} />
+          <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="orders/:id" element={<AdminOrderDetailPage />} />
+          <Route path="customers" element={<CustomersPage />} />
+          <Route path="customers/:id" element={<CustomerDetailPage />} />
+          <Route path="reviews" element={<ReviewsPage />} />
+          <Route path="coupons" element={<CouponsPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          {/* Unknown admin URLs → 404 inside the admin frame */}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

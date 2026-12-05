@@ -10,7 +10,9 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **async thunk**                    | A Redux action creator for async work; dispatches `pending`, `fulfilled`, `rejected` (`createAsyncThunk`)            |
 | **Axios**                          | A library for sending HTTP requests                                                                                  |
 | **badge**                          | The small count bubble on an icon (cart and wishlist counts in the Navbar)                                           |
+| **blob** / object URL              | An in-memory file and a temporary `blob:` URL that points to it (CSV download)                                       |
 | **bundle**                         | The few JS/CSS files Vite builds from all our source files                                                           |
+| **chunk**                          | One of the JavaScript files Vite produces in `dist/assets/`                                                          |
 | **code splitting**                 | Putting rarely used code (admin pages) in separate files loaded on demand (`lazy`)                                   |
 | **component**                      | A function that returns JSX; the building block of a React UI                                                        |
 | **controlled input**               | An input whose value lives in React state (`value` + `onChange`); RHF uses uncontrolled inputs + refs instead        |
@@ -23,6 +25,7 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **design token**                   | A named design decision (a colour, a font) defined once (`--color-primary`)                                          |
 | **dirty** (form)                   | A form whose values differ from its starting values (`formState.isDirty`)                                            |
 | **dispatch**                       | Send an action to the Redux store                                                                                    |
+| **dynamic import**                 | `import('…')` as a function returning a Promise; the split point for Vite                                            |
 | **effect**                         | Code that runs after render to sync with the outside world (`useEffect`)                                             |
 | **eligibility check**              | Asking the server whether the current user may do something, and showing UI accordingly (the server still re-checks) |
 | **env variable**                   | A setting from `.env`; in Vite only `VITE_*` ones reach the browser (and they are public)                            |
@@ -34,11 +37,13 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **interceptor**                    | A function Axios runs on every request or response (like middleware)                                                 |
 | **jsdom**                          | A fake browser DOM running in Node.js, used by tests                                                                 |
 | **JSX**                            | HTML-like syntax inside JavaScript: `<Button>Save</Button>`                                                          |
+| **KPI**                            | Key performance indicator: one headline number (revenue, orders…)                                                    |
 | **layout route**                   | A route without a path that wraps child pages (Navbar + `<Outlet/>` + Footer)                                        |
 | **lazy initializer**               | A function given as initial state; called when a store/state is created (e.g. to read sessionStorage)                |
 | **lazy loading**                   | Loading a component's code only when it is first needed                                                              |
 | **localStorage**                   | Browser key-value storage that survives reloads; readable by any script on the page                                  |
 | **MSW**                            | Mock Service Worker: intercepts HTTP requests in tests and answers with fake data                                    |
+| **multipart/form-data**            | The request format for sending files (`FormData`)                                                                    |
 | **open redirect**                  | A bug where a URL parameter can send users to any external site                                                      |
 | **optimistic update**              | Change the screen before the server answers; roll back if it fails                                                   |
 | **origin**                         | scheme + host + port, e.g. `http://localhost:5173`                                                                   |
@@ -65,6 +70,7 @@ Backend words (JWT, middleware, hashing…) are in the backend repo's glossary: 
 | **SPA**                            | Single Page Application: one HTML page, JS swaps the content                                                         |
 | **stale response**                 | An answer that arrives after the page no longer wants it (ignored with an `ignore` flag in the effect)               |
 | **state**                          | A component's (or the store's) memory that triggers re-renders when changed                                          |
+| **state machine**                  | A fixed set of states and allowed transitions (order status)                                                         |
 | **store**                          | The single Redux object holding global state                                                                         |
 | **StrictMode**                     | Dev-only React mode that double-runs effects to reveal bugs                                                          |
 | **Stripe Checkout**                | A payment page hosted by Stripe; we redirect to it and never touch card numbers                                      |

@@ -5,6 +5,7 @@
  * WHY:  The same formatting is needed on many pages. One helper = one look everywhere.
  * USED BY: auth pages and the profile page; formatPrice/discountPercent/thumb: catalog, cart
  *          and order pages (13–15); paymentLabel: checkout and order pages (15).
+ *          Branch 17: downloadCsv (admin sales report export), categoryOptionLabel.
  */
 
 // "2026-11-17T10:00:00.000Z" → "17 Nov 2026" (and "17 Nov 2026, 15:00" with time)
@@ -63,3 +64,25 @@ export const thumb = (url, size = 400) => {
 
 // "COD" → "Cash on Delivery", "CARD" → "Card (Stripe)": what people read instead of codes
 export const paymentLabel = (method) => (method === 'CARD' ? 'Card (Stripe)' : 'Cash on Delivery');
+
+/**
+ * Builds a CSV file IN THE BROWSER and downloads it (used by the admin sales report).
+ *
+ * HOW: 1) every cell is wrapped in quotes and inner quotes are doubled (CSV escaping),
+ *      2) a Blob is an in-memory file; URL.createObjectURL gives it a temporary "blob:" URL,
+ *      3) clicking a hidden <a download> link with that URL saves the file,
+ *      4) revokeObjectURL frees the memory again.
+ * rows: an array of arrays, e.g. [['Period', 'Revenue'], ['2026-11-01', 1200]]
+ */
+export function downloadCsv(filename, rows) {
+  const escape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`; // null/undefined → empty cell
+  const csv = rows.map((row) => row.map(escape).join(',')).join('\n'); // one line per row
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  link.download = filename; // the `download` attribute = "save the file, do not open it"
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+// "— Mugs" for a sub-category, so the two category levels are visible inside a <select>
+export const categoryOptionLabel = (c) => (c.parent ? `— ${c.name}` : c.name);
