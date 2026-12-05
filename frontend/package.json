@@ -5,8 +5,8 @@
   "description": "ShopEase React client, rebuilt one module per branch for learning (React + Vite + Redux Toolkit)",
   "type": "module",
   "scripts": {
-    "dev": "node init && vite",
-    "build": "node init && vite build",
+    "dev": "vite",
+    "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
