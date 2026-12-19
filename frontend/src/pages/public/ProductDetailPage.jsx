@@ -20,7 +20,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import { Heart, PackageX, ShoppingCart } from 'lucide-react';
@@ -51,6 +51,7 @@ function StockStatus({ stock }) {
 function ProductDetails({ product, onRatingChange }) {
   const [activeImage, setActiveImage] = useState(0);
   const [qty, setQty] = useState(1);
+  const navigate = useNavigate();
 
   const outOfStock = product.stock <= 0;
   // BR-04: at most 10 per cart line, and never more than what is in stock
@@ -71,6 +72,23 @@ function ProductDetails({ product, onRatingChange }) {
     try {
       await dispatch(addToCart({ productId: product._id, quantity: qty })).unwrap();
       toast.success('Added to cart');
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+  const handleCheckout = async () => {
+    if (!requireCustomer()) return;
+
+    try {
+      await dispatch(
+        addToCart({
+          productId: product._id,
+          quantity: qty,
+        })
+      ).unwrap();
+
+      toast.success('Product added to cart');
+      navigate('/checkout');
     } catch (err) {
       toast.error(err.message);
     }
@@ -170,6 +188,15 @@ function ProductDetails({ product, onRatingChange }) {
               />
             </Button>
           </div>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button
+              onClick={handleCheckout}
+              disabled={outOfStock}
+              loading={updating}
+            >
+              Checkout
+            </Button>
+          </div>
 
           <div className="mt-8">
             <h2 className="mb-2 text-lg">Description</h2>
@@ -232,7 +259,7 @@ export default function ProductDetailPage() {
             if (!ignore)
               setRelated({ slug, list: list.data.filter((p) => p.slug !== slug).slice(0, 4) });
           })
-          .catch(() => {}); // "You may also like" is optional: no error message
+          .catch(() => { }); // "You may also like" is optional: no error message
       })
       .catch((err) => {
         if (!ignore) setResult({ key, product: null, error: err });
