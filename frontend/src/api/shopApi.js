@@ -86,6 +86,8 @@ export const orderApi = {
   // reads the cart from its own database and calculates every number itself.
   // Errors: 403 email not verified, 409 items unavailable (errors = [{ name, reason }]).
   place: (body) => api.post('/orders', body),
+  // POST /api/orders/guest: public cash-on-delivery order from visitor cart and delivery details.
+  placeGuest: (body) => api.post('/orders/guest', body),
   // GET /api/orders/my?page=&status= → data: orders, meta: { page, limit, total, pages }
   myOrders: (params) => api.get('/orders/my', { params }),
   // GET /api/orders/:id → one order with statusHistory (404 if it is not ours)

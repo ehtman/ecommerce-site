@@ -17,10 +17,11 @@ import { ADMIN_TOKEN, CUSTOMER_TOKEN, customer } from '../fixtures';
 import { REASONS, REVIEW_PRODUCT_ID, otherReviews, reviewProduct } from '../fixtures/reviews';
 
 // The "database": all reviews + "was the product delivered to our customer?"
-export const reviewsDb = { reviews: [], delivered: true };
+export const reviewsDb = { reviews: [], samples: [], delivered: true };
 
 export function resetReviewsDb() {
   reviewsDb.reviews = otherReviews.map((r) => ({ ...r })); // copies: tests never change fixtures
+  reviewsDb.samples = [];
   reviewsDb.delivered = true;
 }
 resetReviewsDb();
@@ -40,10 +41,15 @@ const mine = () => reviewsDb.reviews.find((r) => r.user._id === customer._id);
 const productWithRating = () => {
   const { reviews } = reviewsDb;
   const sum = reviews.reduce((total, r) => total + r.rating, 0);
+  const sampleSum = reviewsDb.samples.reduce((total, r) => total + r.rating, 0);
   return {
     ...reviewProduct,
     ratingAverage: reviews.length ? Math.round((sum / reviews.length) * 10) / 10 : 0,
     ratingCount: reviews.length,
+    sampleRatingAverage: reviewsDb.samples.length
+      ? Math.round((sampleSum / reviewsDb.samples.length) * 10) / 10
+      : 0,
+    sampleRatingCount: reviewsDb.samples.length,
   };
 };
 
@@ -77,6 +83,11 @@ export const reviewHandlers = [
       total,
       pages: Math.ceil(total / limit) || 1,
     });
+  }),
+
+  http.get(`${API_URL}/products/:id/sample-reviews`, ({ params }) => {
+    if (params.id !== REVIEW_PRODUCT_ID) return fail(404, 'Product not found');
+    return ok('Sample reviews fetched', reviewsDb.samples);
   }),
 
   http.get(`${API_URL}/products/:id/reviews/eligibility`, ({ request }) => {

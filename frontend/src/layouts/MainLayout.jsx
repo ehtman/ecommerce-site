@@ -11,17 +11,21 @@ import { Outlet } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import UnverifiedBanner from '../components/layout/UnverifiedBanner';
+import CartDrawer from '../components/cart/CartDrawer';
+import ScrollToTop from '../components/layout/ScrollToTop';
 
 export default function MainLayout() {
   return (
     // flex-col + min-h-screen + flex-1 on <main> keeps the footer at the bottom on short pages
     <div className="flex min-h-screen flex-col">
+      <ScrollToTop />
       <Navbar />
       <UnverifiedBanner />
       <main className="flex-1">
         <Outlet /> {/* ← the current page is rendered here */}
       </main>
       <Footer />
+      <CartDrawer />
     </div>
   );
 }

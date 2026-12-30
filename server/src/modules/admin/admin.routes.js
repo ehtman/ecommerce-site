@@ -34,6 +34,7 @@ import {
 } from '../reviews/review.validation.js';
 import * as coupons from '../coupons/coupon.controller.js';
 import { couponRules } from '../coupons/coupon.validation.js';
+import requireCustomerAccounts from '../../middleware/customerAccounts.middleware.js';
 
 const router = Router();
 
@@ -81,10 +82,11 @@ router.put('/coupons/:id', validateObjectId('id'), validate(couponRules), coupon
 router.delete('/coupons/:id', validateObjectId('id'), coupons.remove);
 
 // ---------- Customers ----------
-router.get('/users', validate(v.listCustomersRules), c.listCustomers);
-router.get('/users/:id', validateObjectId('id'), c.getCustomer);
+router.get('/users', requireCustomerAccounts, validate(v.listCustomersRules), c.listCustomers);
+router.get('/users/:id', requireCustomerAccounts, validateObjectId('id'), c.getCustomer);
 router.patch(
   '/users/:id/status',
+  requireCustomerAccounts,
   validateObjectId('id'),
   validate(v.statusRules),
   c.setCustomerStatus,

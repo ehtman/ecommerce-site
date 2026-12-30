@@ -13,7 +13,7 @@
  * and docs/concepts/17-file-uploads-and-cdn.md (images on Cloudinary).
  */
 import mongoose from 'mongoose';
-import { Product, Category, Cart, Wishlist, Order, Review } from '../models.js';
+import { Product, Category, Cart, Wishlist, Order, Review, SampleReview } from '../models.js';
 import ApiError from '../../utils/ApiError.js';
 import { getPagination, buildMeta } from '../../utils/pagination.js';
 import { deleteImage } from '../../config/cloudinary.js';
@@ -51,6 +51,30 @@ const FIELDS = [
 ];
 
 const notFound = () => new ApiError(404, 'Product not found');
+
+async function sampleRatingsFor(products) {
+  if (products.length === 0) return new Map();
+  const summaries = await SampleReview.aggregate([
+    { $match: { product: { $in: products.map(({ _id }) => _id) } } },
+    {
+      $group: {
+        _id: '$product',
+        average: { $avg: '$rating' },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+  return new Map(summaries.map((summary) => [String(summary._id), summary]));
+}
+
+function withSampleRating(product, summaries) {
+  const summary = summaries.get(String(product._id));
+  return {
+    ...product,
+    sampleRatingAverage: summary ? Math.round(summary.average * 10) / 10 : 0,
+    sampleRatingCount: summary?.count ?? 0,
+  };
+}
 
 /** Copies the allowed fields that were sent and cleans them up. */
 function pickProductFields(body) {
@@ -121,7 +145,11 @@ export async function listProducts(query) {
       .lean(),
     Product.countDocuments(filter),
   ]);
-  return { data: products, meta: buildMeta(page, limit, total) };
+  const sampleRatings = await sampleRatingsFor(products);
+  return {
+    data: products.map((product) => withSampleRating(product, sampleRatings)),
+    meta: buildMeta(page, limit, total),
+  };
 }
 
 /** One ACTIVE product by its slug, with its category's name and slug. */
@@ -133,7 +161,8 @@ export async function getProductBySlug(slug) {
     'name slug parent',
   );
   if (!product) throw notFound();
-  return product;
+  const sampleRatings = await sampleRatingsFor([product]);
+  return withSampleRating(product.toJSON(), sampleRatings);
 }
 
 /** Every brand used by an active product, A→Z (for the shop's brand filter). */
@@ -259,6 +288,7 @@ export async function deleteProduct(id) {
     Cart.updateMany({ 'items.product': id }, { $pull: { items: { product: id } } }),
     Wishlist.updateMany({ products: id }, { $pull: { products: id } }),
     Review.deleteMany({ product: id }),
+    SampleReview.deleteMany({ product: id }),
   ]);
   // Images last: a failure here never undoes the delete (deleteImage never throws)
   await Promise.all(product.images.map((img) => deleteImage(img.publicId)));

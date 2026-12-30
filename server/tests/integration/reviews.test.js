@@ -29,7 +29,7 @@ import {
   createReview,
   validAddress,
 } from '../helpers/factories.js';
-import { Review, Product } from '../../src/modules/models.js';
+import { Review, SampleReview, Product } from '../../src/modules/models.js';
 
 beforeAll(connectTestDB);
 afterEach(clearTestDB);
@@ -47,6 +47,7 @@ const validReview = (overrides = {}) => ({
 
 // Short request helpers: each test reads like a sentence
 const list = (productId, query = '') => api().get(`/api/products/${productId}/reviews${query}`);
+const listSamples = (productId) => api().get(`/api/products/${productId}/sample-reviews`);
 const eligibility = (auth, productId) =>
   api().get(`/api/products/${productId}/reviews/eligibility`).set('Authorization', auth);
 const create = (auth, productId, body = validReview()) =>
@@ -71,6 +72,48 @@ async function buyer(product, overrides = {}) {
   const order = await deliverOrder(await createOrder(customer.user, { product }));
   return { ...customer, order };
 }
+
+describe('Sample review previews', () => {
+  it('returns separately labeled sample entries without changing customer ratings', async () => {
+    const product = await createProduct();
+    const sample = await SampleReview.create({
+      product: product._id,
+      seedKey: 'sample-seed-v1-1',
+      reviewerName: 'Demo Reviewer',
+      rating: 5,
+      title: 'Good quality so far',
+      comment: 'This is generated sample content for previewing the product page.',
+    });
+
+    const response = await listSamples(product._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0]).toMatchObject({
+      _id: sample.id,
+      reviewerName: 'Demo Reviewer',
+      rating: 5,
+    });
+    expect(await ratingOf(product)).toEqual({ average: 0, count: 0 });
+
+    const cards = await api().get('/api/products');
+    expect(cards.body.data[0]).toMatchObject({
+      sampleRatingAverage: 5,
+      sampleRatingCount: 1,
+    });
+    const detail = await api().get(`/api/products/${product.slug}`);
+    expect(detail.body.data).toMatchObject({
+      sampleRatingAverage: 5,
+      sampleRatingCount: 1,
+      ratingAverage: 0,
+      ratingCount: 0,
+    });
+  });
+
+  it('returns 404 for an unknown product', async () => {
+    expect((await listSamples(missingId())).status).toBe(404);
+  });
+});
 
 describe('Access control', () => {
   const protectedRoutes = [

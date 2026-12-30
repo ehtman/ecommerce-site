@@ -121,6 +121,14 @@ describe('ResetPasswordPage', () => {
     expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
   });
 
+  it('shows account completion wording for a password setup email link', async () => {
+    const { user } = renderApp('/reset-password?token=good-reset-token&setup=1');
+    expect(await screen.findByRole('heading', { name: 'Complete your account' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('New password'), GOOD_PASSWORD);
+    await user.type(screen.getByLabelText('Confirm new password'), GOOD_PASSWORD);
+    expect(screen.getByRole('button', { name: 'Complete account' })).toBeInTheDocument();
+  });
+
   it('resets the password and goes to the login page with a toast', async () => {
     let sentBody;
     server.use(

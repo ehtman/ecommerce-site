@@ -30,3 +30,4 @@ export const apiLimiter = make(300); // every /api route: 300 per 15 min
 export const authLimiter = make(10); // login, register, reset: 10 per 15 min
 export const adminLoginLimiter = make(5); // admin login is a bigger target: 5 per 15 min
 export const emailLimiter = make(5, 60 * 60 * 1000); // emails we send: 5 per hour
+export const contactLimiter = make(5); // public contact form submissions per IP

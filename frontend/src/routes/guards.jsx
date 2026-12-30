@@ -59,6 +59,7 @@ export function GuestRoute() {
   if (status === 'checking') return <FullPageSpinner />;
   if (user) {
     if (user.role === ROLES.ADMIN) return <Navigate to="/admin" replace />;
+    if (location.pathname === '/admin/login') return <Outlet />;
     // A customer who opened /login?redirect=/account/profile goes there; otherwise home
     const redirect = new URLSearchParams(location.search).get('redirect');
     return <Navigate to={safeRedirect(redirect)} replace />;

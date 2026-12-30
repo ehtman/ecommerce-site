@@ -105,7 +105,9 @@ export async function getDashboardStats(query = {}, now = new Date()) {
     Order.find()
       .sort({ createdAt: -1 })
       .limit(R.RECENT_ORDERS)
-      .select('orderNumber user totalPrice status paymentStatus createdAt')
+      .select(
+        'orderNumber user customer guestEmail guestName totalPrice status paymentStatus createdAt',
+      )
       .populate('user', 'name') // replace the user id by { _id, name }
       .lean(), // plain objects: faster, we do not need Mongoose document features
   ]);

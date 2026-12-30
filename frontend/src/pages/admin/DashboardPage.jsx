@@ -37,6 +37,7 @@ import useRequest from '../../hooks/useRequest';
 import { selectCurrentUser } from '../../store/slices/authSlice';
 import { DASHBOARD_RANGES } from '../../utils/constants';
 import { formatDate, formatPrice, thumb } from '../../utils/format';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 import { DataTable, LoadError, PageHeader, StatCard } from '../../components/admin/AdminParts';
 import { StatusBadge } from '../../components/common/Badge';
 import { FullPageSpinner } from '../../components/common/Spinner';
@@ -98,7 +99,11 @@ export default function DashboardPage() {
 
       {stats && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div
+            className={`grid gap-4 sm:grid-cols-2 ${
+              CUSTOMER_ACCOUNTS_ENABLED ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+            }`}
+          >
             <StatCard
               label="Revenue (delivered)"
               value={formatPrice(stats.revenue)}
@@ -106,12 +111,14 @@ export default function DashboardPage() {
               tone="bg-green-50 text-success"
             />
             <StatCard label="Orders" value={stats.totalOrders} icon={ClipboardList} />
-            <StatCard
-              label={`Customers (+${stats.newCustomers} new)`}
-              value={stats.totalCustomers}
-              icon={Users}
-              tone="bg-purple-50 text-purple-600"
-            />
+            {CUSTOMER_ACCOUNTS_ENABLED && (
+              <StatCard
+                label={`Customers (+${stats.newCustomers} new)`}
+                value={stats.totalCustomers}
+                icon={Users}
+                tone="bg-purple-50 text-purple-600"
+              />
+            )}
             <StatCard
               label="Active products"
               value={stats.totalProducts}
@@ -201,7 +208,12 @@ export default function DashboardPage() {
                       </Link>
                     ),
                   },
-                  { key: 'user', label: 'Customer', render: (o) => o.user?.name },
+                  {
+                    key: 'user',
+                    label: 'Customer',
+                    render: (o) =>
+                      o.customer?.name || o.guestName || o.user?.name || o.shippingAddress?.fullName,
+                  },
                   { key: 'createdAt', label: 'Date', render: (o) => formatDate(o.createdAt) },
                   { key: 'totalPrice', label: 'Total', render: (o) => formatPrice(o.totalPrice) },
                   {

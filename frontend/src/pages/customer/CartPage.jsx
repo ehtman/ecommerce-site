@@ -14,17 +14,21 @@
 import { useEffect, useState } from 'react';
 import { Button as UIButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import { AlertTriangle, ShoppingCart, Trash2 } from 'lucide-react';
 import {
   clearCart,
+  clearGuestCart,
   fetchCart,
+  removeGuestCartItem,
   removeCartItem,
   selectCart,
+  updateGuestCartItem,
   updateCartItem,
 } from '../../store/slices/cartSlice';
+import { selectCurrentUser } from '../../store/slices/authSlice';
 import { formatPrice, thumb } from '../../utils/format';
 import { MAX_CART_QTY } from '../../utils/constants';
 import QuantitySelector from '../../components/common/QuantitySelector';
@@ -42,7 +46,8 @@ const useCartAction = () => {
   const dispatch = useDispatch();
   return async (thunkAction) => {
     try {
-      await dispatch(thunkAction).unwrap();
+      const result = dispatch(thunkAction);
+      if (typeof result.unwrap === 'function') await result.unwrap();
       return true;
     } catch (err) {
       toast.error(err.message); // e.g. "Only 3 of Wireless Headphones left in stock"
@@ -52,7 +57,7 @@ const useCartAction = () => {
 };
 
 // One line of the cart. Its own component keeps CartPage short and readable.
-function CartItem({ item, disabled }) {
+function CartItem({ item, disabled, guest }) {
   const run = useCartAction();
   const { product, quantity } = item;
   // BR-04: never more than 10 of one product, and never more than the shop has.
@@ -103,7 +108,13 @@ function CartItem({ item, disabled }) {
                 max={max}
                 disabled={disabled}
                 // PUT /cart/items/:id with the NEW quantity; the server answers the whole cart
-                onChange={(q) => run(updateCartItem({ productId: product._id, quantity: q }))}
+                onChange={(q) =>
+                  run(
+                    guest
+                      ? updateGuestCartItem({ productId: product._id, quantity: q })
+                      : updateCartItem({ productId: product._id, quantity: q }),
+                  )
+                }
               />
               {limitHint && <span className="text-xs text-gray-500">{limitHint}</span>}
             </div>
@@ -114,7 +125,9 @@ function CartItem({ item, disabled }) {
             type="button"
             variant="ghost"
             disabled={disabled}
-            onClick={() => run(removeCartItem(product._id))}
+            onClick={() =>
+              run(guest ? removeGuestCartItem(product._id) : removeCartItem(product._id))
+            }
             aria-label={`Remove ${product.name}`}
             className="text-muted-foreground hover:text-danger"
           >
@@ -131,12 +144,16 @@ export default function CartPage() {
   const navigate = useNavigate();
   const run = useCartAction();
   const cart = useSelector(selectCart);
+  const user = useSelector(selectCurrentUser);
+  const guest = !user;
   const [confirmClear, setConfirmClear] = useState(false);
 
   // Always re-load when the page opens: prices and stock may have changed since login
   useEffect(() => {
-    dispatch(fetchCart());
-  }, [dispatch]);
+    if (!guest) dispatch(fetchCart());
+  }, [dispatch, guest]);
+
+  if (user?.role === 'admin') return <Navigate to="/admin" replace />;
 
   // First load (nothing to show yet) → spinner. A RE-load keeps the old cart on screen.
   if (cart.status === 'loading' && cart.items.length === 0) return <FullPageSpinner />;
@@ -185,7 +202,12 @@ export default function CartPage() {
         <Card className="gap-0 px-4 py-0 sm:px-6">
           <ul className="divide-y divide-gray-100" aria-label="Cart items">
             {cart.items.map((item) => (
-              <CartItem key={item.product._id} item={item} disabled={cart.updating} />
+              <CartItem
+                key={item.product._id}
+                item={item}
+                disabled={cart.updating}
+                guest={guest}
+              />
             ))}
           </ul>
           <div className="flex justify-between border-t py-4">
@@ -269,7 +291,7 @@ export default function CartPage() {
         confirmText="Clear cart"
         loading={cart.updating}
         onConfirm={async () => {
-          await run(clearCart());
+          await run(guest ? clearGuestCart() : clearCart());
           setConfirmClear(false);
         }}
       />

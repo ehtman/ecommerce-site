@@ -59,6 +59,8 @@ describe('Loading after login, clearing on logout (App.jsx)', () => {
     seedWishlist([headphones]);
     const { user } = renderApp('/login');
     await user.type(screen.getByLabelText('Email'), customer.email);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByLabelText('Password');
     await user.type(screen.getByLabelText('Password'), GOOD_PASSWORD);
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('link', { name: 'Cart (2)' })).toBeInTheDocument();
@@ -83,42 +85,73 @@ describe('Loading after login, clearing on logout (App.jsx)', () => {
   });
 });
 
-describe('ProductCard actions (shop page)', () => {
-  it('a guest clicking "Add to cart" is sent to login and back to the shop', async () => {
-    const { user } = renderApp('/shop');
-    await user.click(await screen.findByRole('button', { name: 'Add Galaxy Phone to cart' }));
-    expect(currentPath()).toBe('/login?redirect=%2Fshop');
+describe('Product grids and wishlist controls', () => {
+  it.each(['/shop', '/'])('%s product cards omit Add to cart and Buy now buttons', async (path) => {
+    renderApp(path);
+    await screen.findAllByRole('link', { name: 'Galaxy Phone' });
+    expect(screen.queryByRole('button', { name: 'Add Galaxy Phone to cart' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buy Galaxy Phone now' })).not.toBeInTheDocument();
   });
 
-  it('a guest clicking the heart is sent to login too', async () => {
+  it('product page still allows a guest to add to cart and buy now', async () => {
+    const { user } = renderApp('/product/galaxy-phone');
+    await user.click(await screen.findByRole('button', { name: 'Add to cart' }));
+    expect(await screen.findByText('Added to cart')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Continue shopping' }));
+    await user.click(screen.getByRole('button', { name: 'Buy now' }));
+    await waitFor(() => expect(currentPath()).toBe('/checkout'));
+    expect(await screen.findByRole('heading', { name: 'Checkout' })).toBeInTheDocument();
+  });
+
+  it('scrolls to the top when navigating from home to a product', async () => {
+    const originalScrollY = window.scrollY;
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 500 });
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const { user } = renderApp('/');
+    await screen.findAllByRole('link', { name: 'Galaxy Phone' });
+    scrollTo.mockClear();
+
+    await user.click(screen.getAllByRole('link', { name: 'Galaxy Phone' })[0]);
+    await screen.findByRole('heading', { name: 'Galaxy Phone' });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockRestore();
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: originalScrollY });
+  });
+
+  it('a guest clicking the heart is sent to login too while accounts are enabled', async () => {
     const { user } = renderApp('/shop');
     await user.click(await screen.findByRole('button', { name: 'Save Galaxy Phone to wishlist' }));
     expect(currentPath()).toBe('/login?redirect=%2Fshop');
   });
 
   it('an admin is told admins cannot shop', async () => {
-    const { user } = renderApp('/shop', { preloadedState: loggedInAs(admin) });
-    await user.click(await screen.findByRole('button', { name: 'Add Galaxy Phone to cart' }));
+    const { user } = renderApp('/product/galaxy-phone', { preloadedState: loggedInAs(admin) });
+    await user.click(await screen.findByRole('button', { name: 'Add to cart' }));
     expect(
       await screen.findByText('Admins cannot shop. Log in with a customer account.'),
     ).toBeInTheDocument();
   });
 
-  it('a customer adds to the cart: toast + badge from the server answer', async () => {
-    const { user } = renderApp('/shop', asCustomer);
-    await user.click(await screen.findByRole('button', { name: 'Add Galaxy Phone to cart' }));
+  it('a customer adds to the cart on the product page: toast + badge from the server answer', async () => {
+    const { user } = renderApp('/product/galaxy-phone', asCustomer);
+    await user.click(await screen.findByRole('button', { name: 'Add to cart' }));
     expect(await screen.findByText('Added to cart')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Continue shopping' }));
     expect(screen.getByRole('link', { name: 'Cart (1)' })).toBeInTheDocument();
-    // A sold-out product's button is disabled
-    expect(screen.getByRole('button', { name: 'Smart Watch is out of stock' })).toBeDisabled();
+  });
+
+  it('a guest can use Buy now from the product page without signing in', async () => {
+    const { user } = renderApp('/product/galaxy-phone');
+    await user.click(await screen.findByRole('button', { name: 'Buy now' }));
+    await waitFor(() => expect(currentPath()).toBe('/checkout'));
+    expect(await screen.findByRole('heading', { name: 'Checkout' })).toBeInTheDocument();
   });
 
   it('shows the server error when the add is refused', async () => {
     seedCart([{ product: headphones, quantity: 3 }]);
-    const { user } = renderApp('/shop', asCustomer);
-    await user.click(
-      await screen.findByRole('button', { name: 'Add Wireless Headphones to cart' }),
-    );
+    const { user } = renderApp('/product/wireless-headphones', asCustomer);
+    await user.click(await screen.findByRole('button', { name: 'Add to cart' }));
     expect(
       await screen.findByText('Only 3 of Wireless Headphones left in stock'),
     ).toBeInTheDocument();
@@ -154,6 +187,7 @@ describe('ProductDetailPage actions', () => {
     await user.click(screen.getByRole('button', { name: 'Add to cart' }));
     expect(await screen.findByText('Added to cart')).toBeInTheDocument();
     expect(store.getState().cart.items[0].quantity).toBe(3);
+    await user.click(await screen.findByRole('button', { name: 'Continue shopping' }));
     expect(screen.getByRole('link', { name: 'Cart (3)' })).toBeInTheDocument();
   });
 
@@ -173,10 +207,12 @@ describe('ProductDetailPage actions', () => {
     expect(await screen.findByText('You can buy at most 10 of one product')).toBeInTheDocument();
   });
 
-  it('a guest is sent to login and back to the product', async () => {
+  it('a guest can add the selected quantity without signing in', async () => {
     const { user } = renderApp('/product/galaxy-phone');
     await user.click(await screen.findByRole('button', { name: 'Add to cart' }));
-    expect(currentPath()).toBe('/login?redirect=%2Fproduct%2Fgalaxy-phone');
+    expect(await screen.findByText('Added to cart')).toBeInTheDocument();
+    expect(currentPath()).toBe('/product/galaxy-phone');
+    expect(screen.getByText('Your cart')).toBeInTheDocument();
   });
 
   it('the wishlist button toggles, and errors are shown', async () => {

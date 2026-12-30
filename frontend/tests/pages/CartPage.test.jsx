@@ -18,9 +18,10 @@ const itemFor = (name) => items().find((li) => within(li).queryByText(name));
 beforeEach(() => resetCartMock());
 
 describe('CartPage – showing the cart', () => {
-  it('sends a guest to login and back to /cart', () => {
+  it('shows the empty cart to a guest without requiring login', async () => {
     renderApp('/cart');
-    expect(currentPath()).toBe('/login?redirect=%2Fcart');
+    expect(await screen.findByRole('heading', { name: 'Your cart is empty' })).toBeInTheDocument();
+    expect(currentPath()).toBe('/cart');
   });
 
   it('shows the empty state with a link to the shop', async () => {

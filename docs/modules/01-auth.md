@@ -12,6 +12,7 @@ All paths start with `/api`. "Limiter" = rate limit per IP.
 |---|---|---|---|---|---|
 | POST | `/auth/register` | public | auth (10/15 min) | 201 `{token, user}` | 400, 409, 429 |
 | POST | `/auth/login` | public | auth | 200 `{token, user}` | 400, 401, 403 disabled, 429 |
+| POST | `/auth/password-setup` | public | email (5/hour) | 200 (generic) | 400, 429 |
 | POST | `/auth/admin/login` | public (admins only pass) | adminLogin (5/15 min) | 200 `{token, user}` | 400, 401, 403 not admin, 429 |
 | POST | `/auth/google` | public | auth | 200 `{token, user}` | 400, 401, 403, 500 not configured, 429 |
 | POST | `/auth/logout` | logged in | – | 200 | 401 |
@@ -37,6 +38,7 @@ erDiagram
     string authProvider "local | google"
     string googleId UK "sparse"
     boolean isEmailVerified
+    boolean passwordSetupRequired "guest account needs first password"
     boolean isActive
     string emailVerifyTokenHash "sha256, select:false"
     date emailVerifyExpires "select:false"
@@ -87,6 +89,16 @@ sequenceDiagram
 ```
 
 ### Login
+The frontend asks for email first and calls `POST /auth/password-setup`. The API returns the
+same generic message for every address and sends a setup link only for an active account whose
+`passwordSetupRequired` flag is true. The password step then calls the regular `/auth/login`
+endpoint. This avoids revealing whether an email has an account.
+
+Customer account routes are temporarily paused when `CUSTOMER_ACCOUNTS_ENABLED` is false
+(the default outside tests). Signup, customer login, password/verification email routes, and
+`/api/users/*` answer with 503; admin login stays enabled. Set the server and frontend customer
+account flags to `true` to restore them. The pause does not delete or alter existing user records.
+
 ```mermaid
 sequenceDiagram
   actor U as User
@@ -124,6 +136,14 @@ sequenceDiagram
   API->>M: "password was changed" notice
   API-->>U: 200 → all older tokens now get 401
 ```
+
+### Guest account password setup
+Guest checkout creates a customer account with an unusable random password, then emails both
+the order receipt and a one-time password setup link. The order-success dialog also lets the
+customer set a password immediately; skipping is safe because the setup email can be used later.
+The link is the same secure reset-token mechanism: its hash is stored, it expires after 30
+minutes, and it can be used once. Password setup clears the pending token and flag, after which
+the customer signs in through the normal email/password flow.
 
 ### Google sign-in
 ```mermaid
@@ -167,7 +187,7 @@ flowchart TD
 |---|---|
 | `modules/users/user.model.js` | User schema, hooks, methods, indexes |
 | `modules/auth/auth.validation.js` | Input rules (+ shared `passwordRule`) |
-| `modules/auth/auth.service.js` | Register, login, verify, resend, forgot, reset, Google |
+| `modules/auth/auth.service.js` | Register, login, verify, resend, forgot, password setup, reset, Google |
 | `modules/auth/google.verifier.js` | Boundary to Google (stubbed in tests) |
 | `modules/auth/auth.controller.js` | HTTP → service → `sendSuccess` |
 | `modules/auth/auth.routes.js` | URLs + limiters + validation + `protect` |

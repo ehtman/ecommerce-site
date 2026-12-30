@@ -16,6 +16,7 @@ export default function ProductGrid({
   loading = false,
   skeletons = 8,
   withSidebar = false,
+  showPurchaseActions = true,
 }) {
   const cols = withSidebar
     ? 'grid-cols-2 md:grid-cols-3'
@@ -26,7 +27,13 @@ export default function ProductGrid({
       {loading
         ? Array.from({ length: skeletons }, (_, i) => <CardSkeleton key={i} />)
         : // key = something UNIQUE and STABLE per item, so React can match old and new cards
-          products.map((p) => <ProductCard key={p._id} product={p} />)}
+          products.map((p) => (
+            <ProductCard
+              key={p._id}
+              product={p}
+              showPurchaseActions={showPurchaseActions}
+            />
+          ))}
     </div>
   );
 }

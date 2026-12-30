@@ -188,7 +188,7 @@ export default {
     {
       name: 'Admin',
       description:
-        'Admin only: dashboard, sales reports, CSV exports, inventory and customer management',
+        'Admin only: dashboard, sales reports, CSV exports and inventory. Customer-management endpoints are paused unless CUSTOMER_ACCOUNTS_ENABLED=true.',
     },
   ],
   paths: {

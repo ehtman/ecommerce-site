@@ -8,8 +8,11 @@
  */
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
+import { vi } from 'vitest';
 import { toast } from 'sonner';
 import { server } from './msw/server';
+
+vi.stubEnv('VITE_CUSTOMER_ACCOUNTS_ENABLED', 'true');
 
 // findBy…/waitFor give up after 1 s by default. With ~50 test files running in parallel a
 // mocked page can take a little longer to load, so allow 3 s to avoid random failures.

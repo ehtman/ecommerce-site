@@ -252,7 +252,7 @@ describe('Order email templates', () => {
     expect(mail.html).toContain('Flat &lt;2&gt;');
     expect(mail.html).toContain('Cash on Delivery');
     expect(mail.html).toContain('Rs 2,250');
-    expect(mail.text).toContain('Total Rs 2,250');
+    expect(mail.text).toContain('Total: Rs 2,250');
   });
 
   it('confirmation shows a discount, free shipping and card payment', () => {

@@ -74,6 +74,22 @@ npm run dev             # ✔ MongoDB connected / ✔ API running on http://loca
 - [ ] `npm run lint` → no errors
 - [ ] `npm run test:api` → all Postman assertions pass
 
+### Try the guest account/password flow
+
+Run Mailpit with `docker compose up -d` from the repository root, then start the server with
+`cd server; npm run dev` and the frontend in a second terminal with `cd frontend; npm run dev`.
+Customer login/signup/profile features are temporarily off by default. Place a guest COD order
+using an email address you can recognize: the order receipt appears in Mailpit at
+http://localhost:8025, and the order's customer name, email and phone are stored for the admin
+orders page. No customer account is created or changed.
+
+To re-enable customer accounts, set `CUSTOMER_ACCOUNTS_ENABLED=true` in `server/.env` and
+`VITE_CUSTOMER_ACCOUNTS_ENABLED=true` in `frontend/.env`, then restart both processes. This
+restores customer signup/login/profile routes and the previous account-completion email flow;
+the admin login and order management remain available while customer accounts are paused.
+Registration verification emails are separate from guest order receipts. Automated server
+tests capture email content in a local test outbox and do not require Mailpit.
+
 ## 8. Daily routine
 
 ```bash

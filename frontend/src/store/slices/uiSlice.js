@@ -9,10 +9,11 @@
  * USED BY: components/layout/Navbar.jsx (mobileMenuOpen), pages/public/ShopPage.jsx (filterDrawerOpen).
  */
 import { createSlice } from '@reduxjs/toolkit';
+import { addGuestToCart, addToCart } from './cartSlice';
 
 const uiSlice = createSlice({
   name: 'ui',
-  initialState: { mobileMenuOpen: false, filterDrawerOpen: false },
+  initialState: { mobileMenuOpen: false, filterDrawerOpen: false, cartDrawerOpen: false },
   reducers: {
     // setMobileMenu(true) opens the drawer, setMobileMenu(false) closes it
     setMobileMenu(state, action) {
@@ -22,12 +23,25 @@ const uiSlice = createSlice({
     setFilterDrawer(state, action) {
       state.filterDrawerOpen = Boolean(action.payload);
     },
+    setCartDrawerOpen(state, action) {
+      state.cartDrawerOpen = Boolean(action.payload);
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(addToCart.fulfilled, (state) => {
+        state.cartDrawerOpen = true;
+      })
+      .addCase(addGuestToCart.fulfilled, (state) => {
+        state.cartDrawerOpen = true;
+      });
   },
 });
 
-export const { setMobileMenu, setFilterDrawer } = uiSlice.actions;
+export const { setMobileMenu, setFilterDrawer, setCartDrawerOpen } = uiSlice.actions;
 
 export const selectMobileMenuOpen = (state) => state.ui.mobileMenuOpen;
 export const selectFilterDrawerOpen = (state) => state.ui.filterDrawerOpen;
+export const selectCartDrawerOpen = (state) => state.ui.cartDrawerOpen;
 
 export default uiSlice.reducer;

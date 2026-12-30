@@ -162,6 +162,17 @@ const spec = {
           },
           ratingAverage: { type: 'number', example: 4.5 },
           ratingCount: { type: 'integer', example: 12 },
+          sampleRatingAverage: {
+            type: 'number',
+            example: 4.3,
+            description:
+              'Preview-only rating from generated sample reviews; excluded from customer ratings',
+          },
+          sampleRatingCount: {
+            type: 'integer',
+            example: 4,
+            description: 'Number of preview-only sample reviews',
+          },
           isFeatured: { type: 'boolean' },
           isActive: { type: 'boolean' },
           createdBy: { type: 'string' },

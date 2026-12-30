@@ -76,6 +76,11 @@ const authSlice = createSlice({
     setToken(state, action) {
       state.token = action.payload;
     },
+    setSession(state, action) {
+      state.token = action.payload.token;
+      state.user = action.payload.user;
+      state.status = 'idle';
+    },
   },
   // Reactions to actions defined OUTSIDE this slice's `reducers` (here: the thunks above)
   extraReducers: (builder) => {
@@ -111,7 +116,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, setUser, setToken } = authSlice.actions;
+export const { logout, setUser, setToken, setSession } = authSlice.actions;
 
 /**
  * Logout = tell the server (optional: a JWT can't be "deleted" on the server) and then

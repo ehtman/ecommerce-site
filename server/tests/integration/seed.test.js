@@ -7,7 +7,8 @@
 import { connectTestDB, clearTestDB, closeTestDB } from '../helpers/db.js';
 import { api, createUser } from '../helpers/factories.js';
 import { seedStore, PRODUCTS, MAIN_CATEGORIES, SUB_CATEGORIES } from '../../src/db/scripts/seed.js';
-import { User, Category, Product, Coupon } from '../../src/modules/models.js';
+import { seedSampleReviews } from '../../src/db/scripts/seedReviews.js';
+import { User, Category, Product, Coupon, SampleReview } from '../../src/modules/models.js';
 
 beforeAll(connectTestDB);
 afterEach(clearTestDB);
@@ -37,9 +38,34 @@ describe('seedStore()', () => {
       expect(p.images[0].url).toMatch(/^https:\/\/res\.cloudinary\.com\/demo\/image\/upload\//);
       expect(p.category).toBeDefined();
     });
+
     expect(await Coupon.findOne({ code: 'WELCOME10' })).toMatchObject({
       type: 'percentage',
       value: 10,
+    });
+  });
+
+  describe('seedSampleReviews()', () => {
+    it('creates four clearly separate sample reviews per product and is idempotent', async () => {
+      await seedStore();
+
+      const first = await seedSampleReviews();
+      expect(first.products).toBe(PRODUCTS.length);
+      expect(first.added).toBe(PRODUCTS.length * 4);
+      expect(await SampleReview.countDocuments()).toBe(first.added);
+      const perProduct = await SampleReview.aggregate([
+        { $group: { _id: '$product', count: { $sum: 1 } } },
+      ]);
+      expect(perProduct).toHaveLength(PRODUCTS.length);
+      expect(perProduct.every(({ count }) => count === 4)).toBe(true);
+      const ratings = await Product.find().select('ratingAverage ratingCount').lean();
+      expect(
+        ratings.every((product) => product.ratingAverage === 0 && product.ratingCount === 0),
+      ).toBe(true);
+
+      const second = await seedSampleReviews();
+      expect(second.added).toBe(0);
+      expect(await SampleReview.countDocuments()).toBe(first.added);
     });
   });
 

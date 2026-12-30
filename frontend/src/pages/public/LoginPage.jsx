@@ -15,13 +15,15 @@
  *   - zodResolver(loginSchema) makes RHF validate with our Zod schema
  *   - isSubmitting is true while our async onSubmit runs → the button shows a spinner
  */
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { authApi } from '../../api/authApi';
 import { googleLogin, login } from '../../store/slices/authSlice';
-import { loginSchema } from '../../utils/validators';
+import { emailOnlySchema, loginPasswordSchema } from '../../utils/validators';
 import { applyServerErrors } from '../../utils/format';
 import { safeRedirect } from '../../utils/redirect';
 import { ROLES } from '../../utils/constants';
@@ -38,15 +40,17 @@ export default function LoginPage() {
   const [params] = useSearchParams();
   const rawRedirect = params.get('redirect');
   const redirect = safeRedirect(rawRedirect); // never leave our own site (open-redirect guard)
+  const [passwordStep, setPasswordStep] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [setupNotice, setSetupNotice] = useState('');
 
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' }, // controlled from the start, no "undefined"
+  const emailForm = useForm({
+    resolver: zodResolver(emailOnlySchema),
+    defaultValues: { email: '' },
+  });
+  const passwordForm = useForm({
+    resolver: zodResolver(loginPasswordSchema),
+    defaultValues: { password: '' },
   });
 
   // Shared by email login and Google login
@@ -55,17 +59,32 @@ export default function LoginPage() {
     navigate(user.role === ROLES.ADMIN ? '/admin' : redirect, { replace: true });
   };
 
-  // Only called when Zod found NO errors. `values` = { email, password }
-  const onSubmit = async (values) => {
+  const continueWithEmail = async ({ email }) => {
     try {
-      // .unwrap() turns the thunk result back into a normal promise:
-      // it RETURNS the payload on success and THROWS our { status, message, errors } on failure
-      const { user } = await dispatch(login(values)).unwrap();
+      const response = await authApi.requestPasswordSetup(email);
+      setLoginEmail(email);
+      setSetupNotice(response.message);
+      setPasswordStep(true);
+    } catch (err) {
+      applyServerErrors(err, emailForm.setError);
+      toast.error(err.message);
+    }
+  };
+
+  const submitPassword = async ({ password }) => {
+    try {
+      const { user } = await dispatch(login({ email: loginEmail, password })).unwrap();
       afterLogin(user);
     } catch (err) {
-      applyServerErrors(err, setError); // e.g. "Email is invalid" under the email field
-      toast.error(err.message); // e.g. "Invalid email or password"
+      applyServerErrors(err, passwordForm.setError);
+      toast.error(err.message);
     }
+  };
+
+  const goBackToEmail = () => {
+    passwordForm.reset();
+    setSetupNotice('');
+    setPasswordStep(false);
   };
 
   const onGoogle = async (credential) => {
@@ -78,33 +97,63 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthCard title="Log in" subtitle="Welcome back! Log in to your account.">
+    <AuthCard
+      title="Log in"
+      subtitle={
+        passwordStep
+          ? 'Enter your password, or use the setup link sent if your account still needs a password.'
+          : 'Enter your email to continue.'
+      }
+    >
       {/* noValidate: switch off the browser's own pop-ups; Zod shows nicer messages instead */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <Input
-          label="Email"
-          type="email"
-          autoComplete="email"
-          error={errors.email?.message}
-          {...register('email')}
-        />
-        <PasswordInput
-          label="Password"
-          autoComplete="current-password"
-          error={errors.password?.message}
-          {...register('password')}
-        />
-        <div className="text-right">
-          <Link to="/forgot-password" className="link text-sm">
-            Forgot password?
-          </Link>
-        </div>
-        <Button type="submit" loading={isSubmitting} className="w-full">
-          Log in
-        </Button>
-      </form>
-
-      <GoogleButton onCredential={onGoogle} />
+      {!passwordStep ? (
+        <form
+          onSubmit={emailForm.handleSubmit(continueWithEmail)}
+          className="space-y-4"
+          noValidate
+        >
+          <Input
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={emailForm.formState.errors.email?.message}
+            {...emailForm.register('email')}
+          />
+          <div className="text-right">
+            <Link to="/forgot-password" className="link text-sm">
+              Forgot password?
+            </Link>
+          </div>
+          <Button type="submit" loading={emailForm.formState.isSubmitting} className="w-full">
+            Continue
+          </Button>
+          <GoogleButton onCredential={onGoogle} />
+        </form>
+      ) : (
+        <form
+          onSubmit={passwordForm.handleSubmit(submitPassword)}
+          className="space-y-4"
+          noValidate
+        >
+          <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
+            <p className="font-medium">{loginEmail}</p>
+            <p className="mt-1">{setupNotice}</p>
+          </div>
+          <PasswordInput
+            label="Password"
+            autoComplete="current-password"
+            error={passwordForm.formState.errors.password?.message}
+            {...passwordForm.register('password')}
+          />
+          <Button type="submit" loading={passwordForm.formState.isSubmitting} className="w-full">
+            Log in
+          </Button>
+          <Button type="button" variant="ghost" onClick={goBackToEmail} className="w-full">
+            Use a different email
+          </Button>
+          <GoogleButton onCredential={onGoogle} />
+        </form>
+      )}
 
       <p className="mt-6 text-center text-sm text-gray-600">
         New to ShopEase?{' '}

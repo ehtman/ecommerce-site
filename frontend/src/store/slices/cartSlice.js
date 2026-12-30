@@ -19,6 +19,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { cartApi } from '../../api/shopApi';
 import { fetchMe, logout } from './authSlice';
+import { MAX_CART_QTY } from '../../utils/constants';
 
 /**
  * Same helper idea as in authSlice: call the API, return `data` (the full cart) or reject
@@ -42,6 +43,21 @@ export const addToCart = createAsyncThunk(
   'cart/add',
   callApi(({ productId, quantity = 1 }) => cartApi.add(productId, quantity)),
 );
+export const addGuestToCart = createAsyncThunk(
+  'cart/addGuest',
+  async ({ product, quantity = 1 }, { getState, rejectWithValue }) => {
+    const line = getState().cart.items.find((item) => item.product._id === product._id);
+    const newQuantity = (line?.quantity || 0) + quantity;
+    if (newQuantity > MAX_CART_QTY) {
+      return rejectWithValue({ message: `You can buy at most ${MAX_CART_QTY} of one product` });
+    }
+    if (product.stock <= 0) return rejectWithValue({ message: `${product.name} is out of stock` });
+    if (newQuantity > product.stock) {
+      return rejectWithValue({ message: `Only ${product.stock} of ${product.name} left in stock` });
+    }
+    return { product, quantity: newQuantity };
+  },
+);
 export const updateCartItem = createAsyncThunk(
   'cart/update',
   callApi(({ productId, quantity }) => cartApi.update(productId, quantity)),
@@ -50,7 +66,47 @@ export const removeCartItem = createAsyncThunk('cart/remove', callApi(cartApi.re
 export const clearCart = createAsyncThunk('cart/clear', callApi(cartApi.clear));
 
 // An empty cart. freeShippingMin is only a placeholder until the server tells us its value.
-export const initialCartState = {
+const GUEST_CART_KEY = 'shopease_guest_cart';
+
+function readGuestCart() {
+  try {
+    const saved = localStorage.getItem(GUEST_CART_KEY);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+function cartFromGuestItems(items) {
+  let subtotal = 0;
+  let itemCount = 0;
+  const normalizedItems = items.map(({ product, quantity }) => {
+    const issue = !product.isActive
+      ? 'This product is no longer available'
+      : product.stock <= 0
+        ? 'Out of stock'
+        : product.stock < quantity
+          ? `Only ${product.stock} left in stock`
+          : null;
+    const lineTotal = product.price * quantity;
+    if (!issue) {
+      subtotal += lineTotal;
+      itemCount += quantity;
+    }
+    return { product, quantity, lineTotal, issue };
+  });
+  const shipping = subtotal > 0 && subtotal < 5000 ? 250 : 0;
+  return {
+    items: normalizedItems,
+    itemCount,
+    subtotal,
+    shipping,
+    total: subtotal + shipping,
+    hasIssues: normalizedItems.some((item) => item.issue),
+  };
+}
+
+const emptyCartState = {
   items: [],
   itemCount: 0,
   subtotal: 0,
@@ -61,6 +117,12 @@ export const initialCartState = {
   status: 'idle', // 'loading' while fetchCart runs
   error: null, // fetchCart's error message (the cart page shows it with a retry button)
   updating: false, // true while add/update/remove/clear runs → buttons are disabled
+};
+const savedGuestCart = readGuestCart();
+
+export const initialCartState = {
+  ...emptyCartState,
+  ...(savedGuestCart || {}),
 };
 
 // Takes the server's cart and replaces ours with it (keeping only the fields we know)
@@ -79,7 +141,25 @@ const cartSlice = createSlice({
   initialState: initialCartState,
   reducers: {
     // Start over with an empty cart (logout uses the same idea, see extraReducers)
-    resetCart: () => initialCartState,
+    resetCart: () => emptyCartState,
+    updateGuestCartItem(state, action) {
+      const { productId, quantity } = action.payload;
+      const items = state.items.map((item) =>
+        item.product._id === productId ? { product: item.product, quantity } : item,
+      );
+      Object.assign(state, cartFromGuestItems(items));
+    },
+    removeGuestCartItem(state, action) {
+      Object.assign(
+        state,
+        cartFromGuestItems(
+          state.items
+            .filter((item) => item.product._id !== action.payload)
+            .map(({ product, quantity }) => ({ product, quantity })),
+        ),
+      );
+    },
+    clearGuestCart: () => emptyCartState,
   },
   extraReducers: (builder) => {
     builder
@@ -92,12 +172,35 @@ const cartSlice = createSlice({
         state.error = action.payload?.message || 'Could not load your cart';
       })
       // Logging out (or a dead token at start-up) must never leave the old cart on screen
-      .addCase(logout, () => initialCartState)
-      .addCase(fetchMe.rejected, () => initialCartState);
+      .addCase(logout, () => emptyCartState)
+      .addCase(fetchMe.rejected, () => emptyCartState);
 
     // EVERY cart endpoint answers with the full cart → one reducer for all five successes
     [fetchCart, addToCart, updateCartItem, removeCartItem, clearCart].forEach((thunk) => {
       builder.addCase(thunk.fulfilled, saveServerCart);
+    });
+    builder.addCase(addGuestToCart.fulfilled, (state, action) => {
+      const { product, quantity } = action.payload;
+      const items = state.items
+        .filter((item) => item.product._id !== product._id)
+        .map(({ product: currentProduct, quantity: currentQuantity }) => ({
+          product: currentProduct,
+          quantity: currentQuantity,
+        }));
+      items.push({
+        product: {
+          _id: product._id,
+          name: product.name,
+          slug: product.slug,
+          price: product.price,
+          compareAtPrice: product.compareAtPrice,
+          image: product.image || product.images?.[0]?.url,
+          stock: product.stock,
+          isActive: product.isActive,
+        },
+        quantity,
+      });
+      Object.assign(state, cartFromGuestItems(items));
     });
     // The four CHANGES share the "updating" flag (fetchCart uses `status` instead)
     [addToCart, updateCartItem, removeCartItem, clearCart].forEach((thunk) => {
@@ -112,7 +215,8 @@ const cartSlice = createSlice({
   },
 });
 
-export const { resetCart } = cartSlice.actions;
+export const { resetCart, updateGuestCartItem, removeGuestCartItem, clearGuestCart } =
+  cartSlice.actions;
 
 // Selectors: components read the cart through these, never through state.cart directly
 export const selectCart = (state) => state.cart;

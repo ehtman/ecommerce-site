@@ -38,6 +38,8 @@ export const reviewApi = {
   // GET /api/products/:id/reviews?page&limit – public, newest first, only visible reviews.
   // → { data: [{ _id, rating, title, comment, user: { _id, name }, createdAt }], meta: { page, pages, total } }
   list: (productId, params) => api.get(`/products/${productId}/reviews`, { params }),
+  // GET /api/products/:id/sample-reviews – preview content, separate from customer ratings.
+  sampleList: (productId) => api.get(`/products/${productId}/sample-reviews`),
   // GET /api/products/:id/reviews/eligibility – logged in. "May I review this product?"
   // → { canReview: true } or { canReview: false, reason, review? } (review = my existing one)
   eligibility: (productId) => api.get(`/products/${productId}/reviews/eligibility`),

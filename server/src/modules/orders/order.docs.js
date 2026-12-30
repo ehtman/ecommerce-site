@@ -31,6 +31,16 @@ const envelope = (data, withMeta = false) =>
   });
 const oneOrder = envelope(ref('Order'));
 const orderList = envelope({ type: 'array', items: ref('OrderSummary') }, true);
+const guestOrderResult = envelope({
+  type: 'object',
+  properties: {
+    order: ref('Order'),
+    account: {
+      oneOf: [ref('AuthResult'), { type: 'null' }],
+      description: 'New account session when the email is not already registered',
+    },
+  },
+});
 
 const idParam = {
   name: 'id',
@@ -39,6 +49,7 @@ const idParam = {
   description: 'Order id (24-character ObjectId)',
   schema: { type: 'string', example: '665f1c2e9b1e8a0012345680' },
 };
+const email = { type: 'string', format: 'email', example: 'ali@example.com' };
 const q = (name, description, schema = { type: 'string' }) => ({
   name,
   in: 'query',
@@ -88,6 +99,15 @@ const schemas = {
       postalCode: { type: 'string', example: '54000' },
       country: { type: 'string', example: 'Pakistan' },
     },
+    CustomerSnapshot: {
+      type: 'object',
+      description: 'Buyer name, email and phone captured when this order was placed',
+      properties: {
+        name: { type: 'string', example: 'Ali Khan' },
+        email: { type: 'string', format: 'email', example: 'ali@example.com' },
+        phone: { type: 'string', example: '03001234567' },
+      },
+    },
   },
   OrderSummary: {
     type: 'object',
@@ -107,6 +127,7 @@ const schemas = {
       _id: { type: 'string', example: '665f1c2e9b1e8a0012345680' },
       orderNumber: { type: 'string', example: 'ORD-20261117-48213' },
       user: { description: 'Owner id (populated with name/email/phone on GET /orders/{id})' },
+      customer: ref('CustomerSnapshot'),
       items: { type: 'array', items: ref('OrderItem') },
       shippingAddress: ref('ShippingAddress'),
       paymentMethod: { type: 'string', enum: Object.values(PAYMENT_METHODS) },
@@ -212,6 +233,44 @@ export default {
             description: 'Some cart items are unavailable / out of stock (errors lists them)',
             ...json(ref('Error')),
           },
+        },
+      },
+    },
+    '/orders/guest': {
+      post: {
+        tags: ['Orders'],
+        summary: 'Place a public cash-on-delivery order',
+        description:
+          'Server prices and reserves the submitted product lines in a transaction and snapshots the buyer name, email and phone on the order. Customer account creation and a new-account session are only enabled when CUSTOMER_ACCOUNTS_ENABLED is true; existing emails are never signed in or associated without credentials.',
+        requestBody: {
+          required: true,
+          ...json({
+            type: 'object',
+            required: ['email', 'shippingAddress', 'items'],
+            properties: {
+              email,
+              shippingAddress: ref('ShippingAddress'),
+              items: {
+                type: 'array',
+                minItems: 1,
+                items: {
+                  type: 'object',
+                  required: ['productId', 'quantity'],
+                  properties: {
+                    productId: { type: 'string' },
+                    quantity: { type: 'integer', minimum: 1, maximum: 10 },
+                  },
+                },
+              },
+              note: { type: 'string', maxLength: 300 },
+            },
+          }),
+        },
+        responses: {
+          201: { description: 'Guest order placed', ...guestOrderResult },
+          400: err('BadRequest'),
+          409: { description: 'Unavailable or out-of-stock item', ...json(ref('Error')) },
+          429: err('TooMany'),
         },
       },
     },

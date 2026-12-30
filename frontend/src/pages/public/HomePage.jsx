@@ -31,6 +31,7 @@ import { HOME_SECTION_LIMIT, ROLES } from '../../utils/constants';
 import ProductGrid from '../../components/product/ProductGrid';
 import EmptyState from '../../components/common/EmptyState';
 import Skeleton from '../../components/common/Skeleton';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 
 // A titled block with an optional "View all →" link on the right
 function Section({ title, link, children }) {
@@ -91,12 +92,16 @@ export default function HomePage() {
   }, []);
 
   // Pick the main hero button for the current visitor (conditional rendering with plain JS)
-  let cta = { to: '/register', label: 'Create an account' };
+  let cta = CUSTOMER_ACCOUNTS_ENABLED
+    ? { to: '/register', label: 'Create an account' }
+    : { to: '/shop', label: 'Shop now' };
   if (user) {
     cta =
       user.role === ROLES.ADMIN
         ? { to: '/admin', label: 'Open admin panel' }
-        : { to: '/account/profile', label: 'Go to my account' };
+        : CUSTOMER_ACCOUNTS_ENABLED
+          ? { to: '/account/profile', label: 'Go to my account' }
+          : { to: '/shop', label: 'Shop now' };
   }
 
   const tiles = topCategories(categories).slice(0, 6); // at most 6 tiles (one row on desktop)
@@ -184,14 +189,19 @@ export default function HomePage() {
           />
         )}
         {(loading || rows.featured.length > 0) && (
-          <ProductGrid products={rows.featured} loading={loading} skeletons={4} />
+          <ProductGrid
+            products={rows.featured}
+            loading={loading}
+            skeletons={4}
+            showPurchaseActions={false}
+          />
         )}
       </Section>
 
       {/* New arrivals appear once loaded; one skeleton row above is enough to show the shape */}
       {rows.newest.length > 0 && (
         <Section title="New arrivals" link="/shop?sort=newest">
-          <ProductGrid products={rows.newest} />
+          <ProductGrid products={rows.newest} showPurchaseActions={false} />
         </Section>
       )}
 

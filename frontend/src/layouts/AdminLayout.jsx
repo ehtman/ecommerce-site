@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { logoutUser, selectCurrentUser } from '../store/slices/authSlice';
 import { FullPageSpinner } from '../components/common/Spinner';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../config/features';
 
 // `end: true` → "/admin" is active ONLY on exactly /admin, not on /admin/products too
 // Without `end`, /admin/products stays active on /admin/products/new and /admin/products/:id/edit
@@ -39,7 +40,9 @@ const LINKS = [
   { to: '/admin/categories', label: 'Categories', icon: Tags },
   { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
-  { to: '/admin/customers', label: 'Customers', icon: Users },
+  ...(CUSTOMER_ACCOUNTS_ENABLED
+    ? [{ to: '/admin/customers', label: 'Customers', icon: Users }]
+    : []),
   { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
   { to: '/admin/coupons', label: 'Coupons', icon: TicketPercent },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3 },

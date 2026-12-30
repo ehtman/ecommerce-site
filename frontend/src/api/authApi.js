@@ -31,6 +31,8 @@ export const authApi = {
   resendVerification: () => api.post('/auth/resend-verification'),
   // POST /api/auth/forgot-password  { email } – same answer whether the email exists or not
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  // POST /api/auth/password-setup – generic response; emails passwordless guest accounts
+  requestPasswordSetup: (email) => api.post('/auth/password-setup', { email }),
   // POST /api/auth/reset-password  { token, password }
   resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
 };
@@ -44,4 +46,6 @@ export const userApi = {
   // The server makes every OLD token invalid when the password changes, so the page must
   // store this new token or the very next request would log the user out.
   changePassword: (body) => api.put('/users/password', body),
+  // PUT /api/users/initial-password { password } for auto-created guest accounts.
+  setInitialPassword: (password) => api.put('/users/initial-password', { password }),
 };

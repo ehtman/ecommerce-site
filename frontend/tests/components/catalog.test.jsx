@@ -138,6 +138,24 @@ describe('ProductCard', () => {
     expect(screen.queryByText('Out of stock')).not.toBeInTheDocument();
   });
 
+  it('shows a disclosed sample rating when customer reviews do not exist', () => {
+    renderWithProviders(
+      <ProductCard
+        product={{
+          ...leatherBoot,
+          ratingAverage: 0,
+          ratingCount: 0,
+          sampleRatingAverage: 4.3,
+          sampleRatingCount: 4,
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Rated 4.3 out of 5' })).toBeInTheDocument();
+    expect(screen.getByText('(4)')).toBeInTheDocument();
+    expect(screen.getByText('Sample rating')).toBeInTheDocument();
+  });
+
   it('shows "Out of stock" and copes with a product without brand or images', () => {
     renderWithProviders(<ProductCard product={{ ...leatherBoot, brand: '', images: [] }} />);
     // the red tag on the image + the disabled cart button (branch 14) both say it

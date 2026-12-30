@@ -20,9 +20,10 @@
  * BOTH see stock 1 and BOTH buy it. Product.reserveStock() instead does ONE atomic
  * conditional update ("decrease ONLY IF stock >= qty"), so only one of them can win.
  */
+import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import env from '../../config/env.js';
-import { Order, Cart, Product, Address, Coupon, User } from '../models.js';
+import { Order, Cart, Product, Address, Coupon, User, Wishlist } from '../models.js';
 import ApiError from '../../utils/ApiError.js';
 import { calcTotals } from '../../utils/pricing.js';
 import { getPagination, buildMeta } from '../../utils/pagination.js';
@@ -35,6 +36,7 @@ import {
 } from '../../config/constants.js';
 import sendEmail from '../../emails/sendEmail.js';
 import { orderConfirmationTemplate, orderStatusTemplate } from '../../emails/templates.js';
+import { requestPasswordSetup } from '../auth/auth.service.js';
 
 // One message for "does not exist" AND "belongs to someone else" (no IDOR information leak)
 const notFound = () => new ApiError(404, 'Order not found');
@@ -46,13 +48,16 @@ const notFound = () => new ApiError(404, 'Order not found');
  * ==================================================================================== */
 export async function sendOrderEmail(order, type = 'status') {
   // Read the customer's CURRENT name and email (they are not part of the snapshot)
-  const user = await User.findById(order.user).select('name email').lean();
-  if (!user) return; // account deleted meanwhile: nobody to write to
+  const user = order.user ? await User.findById(order.user).select('name email').lean() : null;
+  const name =
+    order.customer?.name || user?.name || order.guestName || order.shippingAddress.fullName;
+  const email = order.customer?.email || user?.email || order.guestEmail;
+  if (!email) return; // account deleted meanwhile and no guest contact was saved
   const template =
     type === 'confirmation'
-      ? orderConfirmationTemplate(user.name, order)
-      : orderStatusTemplate(user.name, order);
-  await sendEmail({ to: user.email, ...template });
+      ? orderConfirmationTemplate(name, order)
+      : orderStatusTemplate(name, order);
+  await sendEmail({ to: email, ...template });
 }
 
 /* ====================================================================================
@@ -65,8 +70,12 @@ export async function sendOrderEmail(order, type = 'status') {
  */
 async function placeOrderOnce(userId, { addressId, paymentMethod, couponCode, note }) {
   // Ownership: the address must be MINE. A foreign id finds nothing → 404 (no IDOR).
-  const address = await Address.findOne({ _id: addressId, user: userId });
+  const [address, customer] = await Promise.all([
+    Address.findOne({ _id: addressId, user: userId }),
+    User.findById(userId).select('name email phone'),
+  ]);
   if (!address) throw new ApiError(404, 'Address not found');
+  if (!customer) throw new ApiError(404, 'Customer account not found');
 
   // A session groups several operations into one transaction
   const session = await mongoose.startSession();
@@ -169,6 +178,11 @@ async function placeOrderOnce(userId, { addressId, paymentMethod, couponCode, no
         [
           {
             user: userId, // the owner always comes from the token
+            customer: {
+              name: customer.name,
+              email: customer.email,
+              phone: customer.phone || address.phone,
+            },
             items,
             shippingAddress: address.toSnapshot(), // a COPY, not a link
             paymentMethod,
@@ -217,6 +231,138 @@ export async function placeOrder(userId, body) {
   // Branch 08: card orders get their confirmation email when Stripe confirms the payment
   if (order.paymentMethod === PAYMENT_METHODS.COD) await sendOrderEmail(order, 'confirmation');
   return order;
+}
+
+async function placeGuestOrderOnce(
+  { email, shippingAddress, items: requestedItems, note },
+  createAccount,
+) {
+  const session = await mongoose.startSession();
+  let order;
+  let user = null;
+  try {
+    await session.withTransaction(async () => {
+      if (createAccount) {
+        user = new User({
+          name: shippingAddress.fullName,
+          email,
+          phone: shippingAddress.phone,
+          password: crypto.randomBytes(32).toString('hex'),
+          passwordSetupRequired: true,
+          role: ROLES.CUSTOMER,
+        });
+        await user.save({ session });
+        await Cart.create([{ user: user._id, items: [] }], { session });
+        await Wishlist.create([{ user: user._id, products: [] }], { session });
+      }
+
+      const uniqueIds = new Set(requestedItems.map((item) => item.productId));
+      if (uniqueIds.size !== requestedItems.length) {
+        throw new ApiError(400, 'Each product may only appear once in the order');
+      }
+
+      const orderItems = [];
+      const problems = [];
+      for (const requested of requestedItems) {
+        const product = await Product.findOne({
+          _id: requested.productId,
+          isActive: true,
+        }).session(session);
+        if (!product) {
+          problems.push({ name: 'Product', reason: 'This product is no longer available' });
+          continue;
+        }
+        if (requested.quantity > LIMITS.MAX_CART_QTY) {
+          problems.push({
+            name: product.name,
+            reason: `You can buy at most ${LIMITS.MAX_CART_QTY} of one product`,
+          });
+          continue;
+        }
+        if (product.stock < requested.quantity) {
+          problems.push({
+            name: product.name,
+            reason: product.stock ? `Only ${product.stock} left in stock` : 'Out of stock',
+          });
+          continue;
+        }
+        const reserved = await Product.reserveStock(product._id, requested.quantity, session);
+        if (!reserved) {
+          problems.push({
+            name: product.name,
+            reason: `Only ${product.stock} left in stock`,
+          });
+          continue;
+        }
+        orderItems.push({
+          product: product._id,
+          name: product.name,
+          slug: product.slug,
+          sku: product.sku,
+          image: product.images[0]?.url,
+          price: product.price,
+          quantity: requested.quantity,
+          subtotal: product.price * requested.quantity,
+        });
+      }
+      if (problems.length) {
+        throw new ApiError(409, 'Some items in your cart are unavailable', problems);
+      }
+
+      const itemsPrice = orderItems.reduce((sum, item) => sum + item.subtotal, 0);
+      const totals = calcTotals(itemsPrice, 0);
+      [order] = await Order.create(
+        [
+          {
+            user: user?._id,
+            customer: {
+              name: shippingAddress.fullName,
+              email,
+              phone: shippingAddress.phone,
+            },
+            guestEmail: email,
+            guestName: shippingAddress.fullName,
+            items: orderItems,
+            shippingAddress,
+            paymentMethod: PAYMENT_METHODS.COD,
+            ...totals,
+            note,
+          },
+        ],
+        { session },
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
+  return { order, user };
+}
+
+/**
+ * Places a server-priced guest COD order, creating a customer account when the email is new.
+ * Existing account emails remain guest orders and are never signed in without credentials.
+ */
+export async function placeGuestOrder(body) {
+  const email = body.email.trim().toLowerCase();
+  const data = { ...body, email };
+  const createAccount = env.CUSTOMER_ACCOUNTS_ENABLED && !(await User.exists({ email }));
+  let result;
+  try {
+    result = await placeGuestOrderOnce(data, createAccount);
+  } catch (err) {
+    // Another request may have registered this email after the initial existence check.
+    // The guest order can still complete; it must not claim or authenticate that account.
+    if (createAccount && err.code === 11000 && err.keyValue?.email) {
+      result = await placeGuestOrderOnce(data, false);
+    } else {
+      throw err;
+    }
+  }
+  await sendOrderEmail(result.order, 'confirmation');
+  if (result.user?.passwordSetupRequired) {
+    await requestPasswordSetup(result.user.email);
+  }
+  return result;
 }
 
 /* ====================================================================================
@@ -332,11 +478,18 @@ export async function adminListOrders(query) {
     if (query.from) filter.createdAt.$gte = new Date(query.from);
     if (query.to) filter.createdAt.$lte = new Date(`${query.to.slice(0, 10)}T23:59:59.999Z`);
   }
-  // Search by order number OR by the customer's email
+  // Search by order number or the contact saved with the order (including guest checkouts).
   if (query.search) {
     const rx = new RegExp(escapeRegex(String(query.search).trim()), 'i');
     const users = await User.find({ email: rx }).select('_id').lean();
-    filter.$or = [{ orderNumber: rx }, { user: { $in: users.map((u) => u._id) } }];
+    filter.$or = [
+      { orderNumber: rx },
+      { 'customer.email': rx },
+      { 'customer.name': rx },
+      { guestEmail: rx },
+      { guestName: rx },
+      { user: { $in: users.map((u) => u._id) } },
+    ];
   }
 
   const [orders, total] = await Promise.all([
@@ -345,7 +498,7 @@ export async function adminListOrders(query) {
       .skip(skip)
       .limit(limit)
       .select(
-        'orderNumber user totalPrice status paymentMethod paymentStatus createdAt items.quantity',
+        'orderNumber user customer guestEmail guestName totalPrice status paymentMethod paymentStatus createdAt items.quantity',
       )
       .populate('user', 'name email')
       .lean(),

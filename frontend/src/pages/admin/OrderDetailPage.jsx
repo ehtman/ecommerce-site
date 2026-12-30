@@ -23,6 +23,7 @@ import { StatusBadge } from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Input, { Select } from '../../components/common/Input';
 import { FullPageSpinner } from '../../components/common/Spinner';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 import {
   AddressBlock,
   OrderItems,
@@ -125,6 +126,14 @@ export default function OrderDetailPage() {
   if (error && !order) return <LoadError message={error} onRetry={reload} />;
   if (!order) return <FullPageSpinner />;
 
+  const customerName =
+    order.customer?.name ||
+    order.guestName ||
+    order.user?.name ||
+    order.shippingAddress.fullName;
+  const customerEmail = order.customer?.email || order.guestEmail || order.user?.email;
+  const customerPhone = order.customer?.phone || order.shippingAddress.phone;
+
   return (
     <div>
       <Link to="/admin/orders" className="link text-sm">
@@ -166,9 +175,10 @@ export default function OrderDetailPage() {
           <Card asChild className="gap-0 space-y-1 p-5 text-sm">
             <section>
               <h2 className="mb-2 text-lg">Customer</h2>
-              <p className="font-semibold">{order.user?.name}</p>
-              <p className="text-gray-600">{order.user?.email}</p>
-              {order.user?._id && (
+              <p className="font-semibold">{customerName}</p>
+              <p className="text-gray-600">{customerEmail || 'No email provided'}</p>
+              <p className="text-gray-600">{customerPhone}</p>
+              {CUSTOMER_ACCOUNTS_ENABLED && order.user?._id && (
                 <Link to={`/admin/customers/${order.user._id}`} className="link">
                   View customer
                 </Link>

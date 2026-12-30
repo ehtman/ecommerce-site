@@ -25,7 +25,13 @@ const userResult = json({
 });
 
 export default {
-  tags: [{ name: 'Users', description: "The logged-in user's own account" }],
+  tags: [
+    {
+      name: 'Users',
+      description:
+        "The logged-in user's own account; temporarily unavailable unless CUSTOMER_ACCOUNTS_ENABLED=true",
+    },
+  ],
   paths: {
     '/users/profile': {
       get: {

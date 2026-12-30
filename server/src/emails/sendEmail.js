@@ -26,18 +26,20 @@ const transporter = nodemailer.createTransport({
 });
 
 /**
- * @param {{to: string, subject: string, html: string, text: string}} message
+ * @param {{to: string, subject: string, html: string, text: string, replyTo?: string}} message
  */
-export default async function sendEmail({ to, subject, html, text }) {
+export default async function sendEmail({ to, subject, html, text, replyTo }) {
   if (env.isTest) {
     // Tests: remember the email instead of sending it
-    outbox.push({ to, subject, html, text });
-    return;
+    outbox.push({ to, subject, html, text, ...(replyTo ? { replyTo } : {}) });
+    return true;
   }
   try {
-    await transporter.sendMail({ from: env.EMAIL_FROM, to, subject, html, text });
+    await transporter.sendMail({ from: env.EMAIL_FROM, to, subject, html, text, replyTo });
+    return true;
   } catch (err) {
     // Log and carry on (see the note at the top of the file)
     console.error(`📧 Email to ${to} failed: ${err.message}`);
+    return false;
   }
 }

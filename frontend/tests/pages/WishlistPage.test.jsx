@@ -51,6 +51,7 @@ describe('WishlistPage', () => {
     const { user, store } = renderApp('/account/wishlist', asCustomer);
     await user.click(await screen.findByRole('button', { name: 'Move Galaxy Phone to cart' }));
     expect(await screen.findByText('Moved to cart')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Continue shopping' }));
     expect(saved()).toHaveLength(1);
     expect(store.getState().cart.items[0].product._id).toBe(phone._id);
     expect(screen.getByRole('link', { name: 'Cart (1)' })).toBeInTheDocument();

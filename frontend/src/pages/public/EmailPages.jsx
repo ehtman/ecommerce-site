@@ -176,6 +176,7 @@ export function ResetPasswordPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get('token');
+  const isAccountSetup = params.get('setup') === '1';
   const {
     register,
     handleSubmit,
@@ -191,7 +192,9 @@ export function ResetPasswordPage() {
       const res = await authApi.resetPassword(token, password);
       // The reset also logs out every other device (the server bumps tokenVersion),
       // so the user logs in again with the new password.
-      toast.success(res.message);
+      toast.success(
+        isAccountSetup ? 'Password set. You can now log in.' : res.message,
+      );
       navigate('/login', { replace: true });
     } catch (err) {
       applyServerErrors(err, setError); // e.g. a password policy error from the server
@@ -214,7 +217,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthCard title="Choose a new password">
+    <AuthCard title={isAccountSetup ? 'Complete your account' : 'Choose a new password'}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <PasswordInput
           label="New password"
@@ -230,7 +233,7 @@ export function ResetPasswordPage() {
           {...register('confirmPassword')}
         />
         <Button type="submit" loading={isSubmitting} className="w-full">
-          Reset password
+          {isAccountSetup ? 'Complete account' : 'Reset password'}
         </Button>
       </form>
     </AuthCard>

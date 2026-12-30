@@ -31,3 +31,8 @@ export const changePassword = asyncHandler(async (req, res) => {
   // used for this request. So we hand back a fresh token to keep this user logged in.
   sendSuccess(res, 200, 'Password updated', { token: generateToken(user) });
 });
+
+export const setInitialPassword = asyncHandler(async (req, res) => {
+  const user = await userService.setInitialPassword(req.user._id, req.body.password);
+  sendSuccess(res, 200, 'Password set successfully', { token: generateToken(user), user });
+});

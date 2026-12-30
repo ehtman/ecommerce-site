@@ -2,7 +2,7 @@
 
 **Branch:** `07-orders` (from `06-coupons`) · **Folder:** `server/src/modules/orders`
 
-A verified customer turns their cart into an **order**. This is the hardest module of the course, because one click changes four collections at once: the **products** lose stock, the **coupon** counts one more use, a new **order** is created and the **cart** is emptied. All four writes run inside one MongoDB **transaction**: they all happen or none of them do. Then the order moves through a small **state machine** (pending → confirmed → processing → shipped → delivered, or cancelled), driven by the admin. A customer may cancel early, and cancelling gives the stock and the coupon use back.
+A verified customer turns their cart into an **order**. Visitors can also use public COD guest checkout. This is the hardest module of the course, because one click changes several collections at once: the **products** lose stock, the **coupon** counts one more use, a new **order** is created and the **cart** is emptied. All related writes run inside one MongoDB **transaction**: they all happen or none of them do. Then the order moves through a small **state machine** (pending → confirmed → processing → shipped → delivered, or cancelled), driven by the admin. A customer may cancel early, and cancelling gives the stock and the coupon use back.
 
 New ideas: [concept 20 – transactions, ACID and race conditions](../concepts/20-transactions-and-race-conditions.md) and [concept 21 – state machines and snapshots](../concepts/21-state-machines-and-snapshots.md).
 
@@ -13,10 +13,11 @@ git log --oneline 06-coupons..07-orders   # the commits, in build order
 
 ## Endpoints
 
-All paths start with `/api`. Every route needs `Authorization: Bearer <token>`.
+All paths start with `/api`. Only the guest-order route is public; the other customer/admin routes require `Authorization: Bearer <token>`.
 
 | Method | Path                       | Access                       | Body / query                                        | Success                              | Errors                  |
 | ------ | -------------------------- | ---------------------------- | --------------------------------------------------- | ------------------------------------ | ----------------------- |
+| POST   | `/orders/guest`            | public, COD only             | `{ email, shippingAddress, items, note? }`          | 201 order + optional account session | 400, 409, 429         |
 | POST   | `/orders`                  | customer, **verified email** | `{ addressId, paymentMethod?, couponCode?, note? }` | 201 order                            | 400, 401, 403, 404, 409 |
 | GET    | `/orders/my`               | customer                     | `?page&limit&status`                                | 200 `[order summary]` + `meta`       | 400, 401, 403           |
 | GET    | `/orders/:id`              | the **owner** or an admin    | –                                                   | 200 order (user + history populated) | 400, 401, 404           |
@@ -28,6 +29,7 @@ All paths start with `/api`. Every route needs `Authorization: Bearer <token>`.
 - **404**: the order (or the address) doesn't exist **or belongs to someone else**. Same answer on purpose (no IDOR, see [concept 14](../concepts/14-authorization-ownership.md)).
 - **409 on POST /orders**: some cart lines can't be sold (out of stock, inactive/deleted product, more than 10). `errors` lists each line: `{ product, name, reason, available? }`. Nothing was changed.
 - **400 on POST /orders**: validation, empty cart, coupon not found/expired/inactive/used up/under the minimum, or `CARD` while card payments are off.
+- Guest orders use database product prices and reserve stock transactionally. They snapshot the customer's name, email and phone into the order so the admin can view/search those details, without creating or changing an account while customer accounts are paused. Set `CUSTOMER_ACCOUNTS_ENABLED=true` on the server and `VITE_CUSTOMER_ACCOUNTS_ENABLED=true` in the frontend to restore signup, profiles and the prior new-account setup-email flow. Existing customer records are never deleted or migrated by switching the flag.
 - `/admin/orders/*` lived in `order.routes.js` (`adminOrderRoutes`) in this branch; branch 10 moved them into `admin.routes.js` with the same URLs and handlers.
 
 Place-order body:

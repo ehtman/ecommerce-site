@@ -17,6 +17,12 @@ export const listForProduct = asyncHandler(async (req, res) => {
   sendSuccess(res, 200, 'Reviews fetched', data, meta);
 });
 
+// GET /api/products/:id/sample-reviews (public, explicitly identified preview content)
+export const listSampleReviews = asyncHandler(async (req, res) => {
+  const data = await reviewService.listSampleReviews(req.params.id);
+  sendSuccess(res, 200, 'Sample reviews fetched', data);
+});
+
 // GET /api/products/:id/reviews/eligibility → { canReview, reason?, review? }
 export const eligibility = asyncHandler(async (req, res) => {
   const result = await reviewService.eligibility(req.user, req.params.id);

@@ -233,7 +233,13 @@ export default function ShopPage() {
             />
           )}
           {(loading || products.length > 0) && (
-            <ProductGrid products={products} loading={loading} withSidebar skeletons={6} />
+            <ProductGrid
+              products={products}
+              loading={loading}
+              withSidebar
+              skeletons={6}
+              showPurchaseActions={false}
+            />
           )}
           {!loading && !error && (
             <Pagination page={meta.page} pages={meta.pages} onChange={goToPage} />

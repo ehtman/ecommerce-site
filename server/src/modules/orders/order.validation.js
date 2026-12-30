@@ -7,7 +7,14 @@
  * from the database and calculates every rupee itself ("never trust the client").
  */
 import { body, query } from 'express-validator';
-import { ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from '../../config/constants.js';
+import {
+  ORDER_STATUS,
+  PAYMENT_METHODS,
+  PAYMENT_STATUS,
+  PROVINCES,
+  REGEX,
+  LIMITS,
+} from '../../config/constants.js';
 
 // POST /api/orders – place an order from the current cart
 export const placeOrderRules = [
@@ -33,6 +40,71 @@ export const placeOrderRules = [
     .isString()
     .withMessage('Note must be text')
     .bail()
+    .trim()
+    .isLength({ max: 300 })
+    .withMessage('Note must be at most 300 characters'),
+];
+
+export const placeGuestOrderRules = [
+  body('email')
+    .isString()
+    .withMessage('Email is required')
+    .bail()
+    .trim()
+    .toLowerCase()
+    .isEmail()
+    .withMessage('Email is invalid'),
+  body('shippingAddress.fullName')
+    .isString()
+    .withMessage('Full name is required')
+    .bail()
+    .trim()
+    .isLength({ min: 2, max: 60 })
+    .withMessage('Full name must be 2–60 characters'),
+  body('shippingAddress.phone')
+    .isString()
+    .withMessage('Phone is required')
+    .bail()
+    .trim()
+    .matches(REGEX.PK_PHONE)
+    .withMessage('Phone must be 03XXXXXXXXX'),
+  body('shippingAddress.addressLine1')
+    .isString()
+    .withMessage('Address line 1 is required')
+    .bail()
+    .trim()
+    .isLength({ min: 5, max: 120 })
+    .withMessage('Address line 1 must be 5–120 characters'),
+  body('shippingAddress.addressLine2')
+    .optional({ values: 'falsy' })
+    .isString()
+    .trim()
+    .isLength({ max: 120 })
+    .withMessage('Address line 2 must be at most 120 characters'),
+  body('shippingAddress.city')
+    .isString()
+    .withMessage('City is required')
+    .bail()
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('City must be 2–50 characters'),
+  body('shippingAddress.province').isIn(PROVINCES).withMessage('Invalid province'),
+  body('shippingAddress.postalCode')
+    .isString()
+    .withMessage('Postal code is required')
+    .bail()
+    .trim()
+    .matches(REGEX.POSTAL_CODE)
+    .withMessage('Postal code must be 5 digits'),
+  body('items').isArray({ min: 1, max: 50 }).withMessage('Add at least one product to your cart'),
+  body('items.*.productId').isMongoId().withMessage('Product id is invalid'),
+  body('items.*.quantity')
+    .isInt({ min: 1, max: LIMITS.MAX_CART_QTY })
+    .withMessage(`Quantity must be 1–${LIMITS.MAX_CART_QTY}`)
+    .toInt(),
+  body('note')
+    .optional({ values: 'falsy' })
+    .isString()
     .trim()
     .isLength({ max: 300 })
     .withMessage('Note must be at most 300 characters'),

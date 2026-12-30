@@ -27,8 +27,10 @@ import {
   addToCart,
   createOrder,
   deliverOrder,
+  uniqueEmail,
+  tokenFromLastEmail,
 } from '../helpers/factories.js';
-import { Order, Product, Cart, Coupon, Address, User } from '../../src/modules/models.js';
+import { Order, Product, Cart, Coupon, Address, User, Wishlist } from '../../src/modules/models.js';
 import { outbox } from '../../src/emails/sendEmail.js';
 import env from '../../src/config/env.js';
 
@@ -143,6 +145,7 @@ describe('POST /api/orders (checkout)', () => {
       totalPrice: 3250,
       note: 'Call before coming', // trimmed
     });
+
     // The item is a SNAPSHOT of the product at this moment
     expect(order.items).toEqual([
       {
@@ -158,6 +161,11 @@ describe('POST /api/orders (checkout)', () => {
     ]);
     // …and so is the address (without its id, owner or label)
     expect(order.shippingAddress).toEqual({ ...address.toSnapshot(), addressLine2: undefined });
+    expect(order.customer).toMatchObject({
+      name: user.name,
+      email: user.email,
+      phone: address.phone,
+    });
     expect(order.statusHistory).toHaveLength(1);
     expect(order.statusHistory[0]).toMatchObject({ status: 'pending', note: 'Order placed' });
 
@@ -172,7 +180,7 @@ describe('POST /api/orders (checkout)', () => {
     const mails = mailsTo(user.email);
     expect(mails).toHaveLength(1);
     expect(mails[0].subject).toBe(`Order ${order.orderNumber} confirmed`);
-    expect(mails[0].text).toContain('Total Rs 3,250');
+    expect(mails[0].text).toContain('Total: Rs 3,250');
   });
 
   it('ignores prices, totals, user and status sent by the client', async () => {
@@ -361,6 +369,147 @@ describe('POST /api/orders (checkout)', () => {
 /* ====================================================================================
  * Coupons at checkout
  * ==================================================================================== */
+describe('POST /api/orders/guest', () => {
+  const guestBody = (product, overrides = {}) => ({
+    email: uniqueEmail('guest'),
+    shippingAddress: {
+      fullName: 'Guest Customer',
+      phone: '03001234567',
+      addressLine1: 'House 12, Street 4, Gulberg III',
+      city: 'Lahore',
+      province: 'Punjab',
+      postalCode: '54000',
+    },
+    items: [{ productId: String(product._id), quantity: 2 }],
+    ...overrides,
+  });
+
+  it('places a guest COD order, reserves stock and creates a signed-in-ready account', async () => {
+    const product = await createProduct({ price: 1500, stock: 5 });
+    const body = guestBody(product);
+    const res = await api().post('/api/orders/guest').send(body);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.order).toMatchObject({
+      guestEmail: body.email,
+      guestName: 'Guest Customer',
+      paymentMethod: 'COD',
+      itemsPrice: 3000,
+      shippingPrice: 250,
+      totalPrice: 3250,
+    });
+    expect(res.body.data.account).toMatchObject({
+      user: {
+        email: body.email,
+        name: 'Guest Customer',
+        isEmailVerified: false,
+        passwordSetupRequired: true,
+      },
+    });
+    expect(res.body.data.account.token).toBeTruthy();
+    expect(res.body.data.account.user.password).toBeUndefined();
+    expect(await stockOf(product)).toBe(3);
+    expect(await Cart.findOne({ user: res.body.data.account.user._id })).toBeTruthy();
+    expect(await Wishlist.findOne({ user: res.body.data.account.user._id })).toBeTruthy();
+    expect(mailsTo(body.email)).toHaveLength(2);
+    const receiptMail = mailsTo(body.email).find((mail) => mail.subject.startsWith('Order '));
+    expect(receiptMail.text).toContain(res.body.data.order.orderNumber);
+    expect(receiptMail.text).toContain('- Test Product 25 x 2: Rs 3,000');
+    expect(receiptMail.text).toContain('Total: Rs 3,250');
+    expect(receiptMail.text).toContain('Ship to: Guest Customer,');
+    expect(
+      mailsTo(body.email).find((mail) => mail.subject === 'Complete your ShopEase account'),
+    ).toBeTruthy();
+    expect(tokenFromLastEmail(body.email)).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('does not take over an existing email account while allowing the guest order', async () => {
+    const existing = await createUser({ email: uniqueEmail('existing') });
+    const product = await createProduct();
+    const body = guestBody(product, { email: existing.email });
+    const res = await api().post('/api/orders/guest').send(body);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.account).toBeNull();
+    expect(res.body.data.order.user).toBeFalsy();
+    expect(await User.countDocuments({ email: existing.email })).toBe(1);
+    expect(await stockOf(product)).toBe(18);
+  });
+
+  it('when customer accounts are paused, stores buyer details without creating an account', async () => {
+    const product = await createProduct();
+    const email = uniqueEmail('paused');
+    const previous = env.CUSTOMER_ACCOUNTS_ENABLED;
+    env.CUSTOMER_ACCOUNTS_ENABLED = false;
+    try {
+      const placed = await api().post('/api/orders/guest').send(guestBody(product, { email }));
+      expect(placed.status).toBe(201);
+      expect(placed.body.data.account).toBeNull();
+
+      const saved = await Order.findById(placed.body.data.order._id).lean();
+      expect(saved.customer).toMatchObject({
+        name: 'Guest Customer',
+        email,
+        phone: '03001234567',
+      });
+      expect(saved.guestEmail).toBe(email);
+      expect(saved.guestName).toBe('Guest Customer');
+      expect(await User.findOne({ email })).toBeNull();
+      expect(mailsTo(email).map((mail) => mail.subject)).toEqual([
+        `Order ${placed.body.data.order.orderNumber} confirmed`,
+      ]);
+
+      const admin = await createAdmin();
+      const listed = await adminList(bearer(admin), `?search=${encodeURIComponent(email)}`);
+      expect(listed.status).toBe(200);
+      expect(listed.body.data[0]).toMatchObject({
+        guestName: 'Guest Customer',
+        guestEmail: email,
+        customer: { name: 'Guest Customer', email },
+      });
+    } finally {
+      env.CUSTOMER_ACCOUNTS_ENABLED = previous;
+    }
+  });
+
+  it('lets the newly created customer set a password from the signed-in session', async () => {
+    const product = await createProduct();
+    const body = guestBody(product);
+    const placed = await api().post('/api/orders/guest').send(body);
+    const setupToken = tokenFromLastEmail(body.email);
+    const response = await api()
+      .put('/api/users/initial-password')
+      .set('Authorization', `Bearer ${placed.body.data.account.token}`)
+      .send({ password: 'NewStrong123' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.token).toBeTruthy();
+    expect(response.body.data.user.passwordSetupRequired).toBe(false);
+    const user = await User.findOne({ email: body.email }).select('+password');
+    expect(await user.comparePassword('NewStrong123')).toBe(true);
+    expect(
+      (
+        await api()
+          .post('/api/auth/reset-password')
+          .send({ token: setupToken, password: 'Another123' })
+      ).status,
+    ).toBe(400);
+  });
+
+  it('rolls back both account creation and stock reservation when a product is unavailable', async () => {
+    const product = await createProduct({ stock: 1 });
+    const body = guestBody(product);
+    const res = await api()
+      .post('/api/orders/guest')
+      .send({ ...body, items: [{ productId: String(product._id), quantity: 2 }] });
+
+    expect(res.status).toBe(409);
+    expect(await User.countDocuments({ email: body.email })).toBe(0);
+    expect(await stockOf(product)).toBe(1);
+    expect(await Order.countDocuments()).toBe(0);
+  });
+});
+
 describe('Coupons at checkout', () => {
   it('applies a coupon: discount, snapshot and one use counted', async () => {
     const { auth, body } = await readyCustomer({ price: 1000, quantity: 2 });

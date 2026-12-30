@@ -41,3 +41,5 @@ export const changePasswordRules = [
     .withMessage('Current password is required'),
   passwordRule('newPassword'), // same rules as registration
 ];
+
+export const initialPasswordRules = [passwordRule()];

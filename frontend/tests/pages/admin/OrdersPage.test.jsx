@@ -32,6 +32,28 @@ describe('OrdersPage', () => {
     );
   });
 
+  it('shows the saved guest name and email on the order list', async () => {
+    server.use(
+      http.get(
+        url('/admin/orders'),
+        () =>
+          okList([
+            {
+              ...orderDetail,
+              user: undefined,
+              customer: { name: 'Guest Customer', email: 'guest@example.com' },
+              guestName: 'Guest Customer',
+              guestEmail: 'guest@example.com',
+            },
+          ]),
+      ),
+    );
+    renderAdmin('/admin/orders');
+    const row = (await screen.findByRole('link', { name: 'SE-1001' })).closest('tr');
+    expect(within(row).getByText('Guest Customer')).toBeInTheDocument();
+    expect(within(row).getByText('guest@example.com')).toBeInTheDocument();
+  });
+
   it('filters by status tab', async () => {
     const { user } = renderAdmin('/admin/orders');
     await screen.findByText('SE-1002');
@@ -88,6 +110,30 @@ describe('OrderDetailPage (admin)', () => {
       '/admin/customers/665f1c2e9b1e8a0012345678',
     );
     expect(document.querySelector('address')).toHaveTextContent('House 1, Street 2');
+  });
+
+  it('shows saved guest contact details when no account is linked', async () => {
+    server.use(
+      http.get(
+        url('/orders/:id'),
+        () =>
+          ok('Order', {
+            ...orderDetail,
+            user: null,
+            guestName: 'Guest Customer',
+            guestEmail: 'guest@example.com',
+            customer: {
+              name: 'Guest Customer',
+              email: 'guest@example.com',
+              phone: '03001234567',
+            },
+          }),
+      ),
+    );
+    renderAdmin('/admin/orders/ord1');
+    expect(await screen.findByText('Guest Customer')).toBeInTheDocument();
+    expect(screen.getByText('guest@example.com')).toBeInTheDocument();
+    expect(screen.getByText('03001234567')).toBeInTheDocument();
   });
 
   // Each status offers ONLY its allowed next statuses (same table as the server)

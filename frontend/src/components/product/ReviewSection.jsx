@@ -37,6 +37,7 @@ import Button from '../common/Button';
 import Badge from '../common/Badge';
 import Skeleton from '../common/Skeleton';
 import { ConfirmDialog } from '../common/Modal';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 
 // ---------------------------------------------------------------------------------------------
 // ReviewForm – the same form for "write a review" and "edit my review".
@@ -139,7 +140,8 @@ function SideNote({ className, ...props }) {
 // ---------------------------------------------------------------------------------------------
 // One review in the list (and the "Your review" card)
 // ---------------------------------------------------------------------------------------------
-function ReviewItem({ review, mine }) {
+function ReviewItem({ review, mine, sample = false }) {
+  const reviewerName = sample ? review.reviewerName : review.user?.name || 'Customer';
   return (
     <Card asChild className="gap-0 p-4">
       <article>
@@ -152,8 +154,10 @@ function ReviewItem({ review, mine }) {
           {review.comment}
         </p>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-          {/* Only customers with a delivered order can review, so every author is a buyer */}
-          <span>— {review.user?.name || 'Customer'} · Verified buyer</span>
+          <span>
+            — {reviewerName} · {sample ? 'Sample content, not customer feedback' : 'Verified buyer'}
+          </span>
+          {sample && <Badge color="gray">Sample review</Badge>}
           {mine && <Badge color="blue">Your review</Badge>}
         </p>
       </article>
@@ -182,6 +186,9 @@ export default function ReviewSection({ product, onRatingChange }) {
   const [list, setList] = useState({ key: null, reviews: [], meta: null, error: '' });
   const listLoading = list.key !== listKey;
 
+  const [sampleReviews, setSampleReviews] = useState({ productId: null, reviews: [], error: '' });
+  const sampleReviewsLoading = sampleReviews.productId !== productId;
+
   useEffect(() => {
     let ignore = false; // set by the clean-up when a newer request replaces this one
     reviewApi
@@ -196,6 +203,21 @@ export default function ReviewSection({ product, onRatingChange }) {
       ignore = true;
     };
   }, [productId, page, listKey]);
+
+  useEffect(() => {
+    let ignore = false;
+    reviewApi
+      .sampleList(productId)
+      .then((res) => {
+        if (!ignore) setSampleReviews({ productId, reviews: res.data, error: '' });
+      })
+      .catch((err) => {
+        if (!ignore) setSampleReviews({ productId, reviews: [], error: err.message });
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [productId]);
 
   // Eligibility: only customers ask (guests have no token, admins can never review)
   const eligibilityKey = isCustomer ? `${productId}:${user._id}:${version}` : null;
@@ -272,16 +294,19 @@ export default function ReviewSection({ product, onRatingChange }) {
   // ----- The side box: what may THIS visitor do? -----
   let sideBox;
   if (!user) {
-    // Guests: invite them to log in and come back to this exact page afterwards
-    const redirect = encodeURIComponent(location.pathname + location.search);
-    sideBox = (
-      <SideNote>
-        Customers who bought this product can review it after delivery.{' '}
-        <Link to={`/login?redirect=${redirect}`} className="link">
-          Log in to write a review
-        </Link>
-      </SideNote>
-    );
+    if (CUSTOMER_ACCOUNTS_ENABLED) {
+      const redirect = encodeURIComponent(location.pathname + location.search);
+      sideBox = (
+        <SideNote>
+          Customers who bought this product can review it after delivery.{' '}
+          <Link to={`/login?redirect=${redirect}`} className="link">
+            Log in to write a review
+          </Link>
+        </SideNote>
+      );
+    } else {
+      sideBox = <SideNote>Customer accounts are temporarily paused.</SideNote>;
+    }
   } else if (!isCustomer) {
     sideBox = <SideNote>Only customers can review products.</SideNote>;
   } else if (eligibilityLoading) {
@@ -329,6 +354,8 @@ export default function ReviewSection({ product, onRatingChange }) {
 
   const average = product.ratingAverage ?? 0;
   const count = product.ratingCount ?? 0;
+  const sampleCount = product.sampleRatingCount ?? 0;
+  const sampleAverage = product.sampleRatingAverage ?? 0;
 
   return (
     <section className="mt-12" aria-labelledby="reviews-heading">
@@ -340,37 +367,81 @@ export default function ReviewSection({ product, onRatingChange }) {
         <RatingStars value={average} size={20} />
         <span className="text-sm text-gray-600">
           {count === 0
-            ? 'No ratings yet'
+            ? sampleCount > 0
+              ? `No customer ratings yet · ${sampleCount} sample ${
+                  sampleCount === 1 ? 'review' : 'reviews'
+                } below`
+              : 'No ratings yet'
             : `${average.toFixed(1)} out of 5 · ${count} review${count === 1 ? '' : 's'}`}
         </span>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        {/* aria-busy tells screen readers "this part is updating, wait before reading it" */}
-        <div aria-busy={listLoading}>
-          {listLoading && list.key === null ? (
-            <div className="space-y-4">
-              <Skeleton className="h-24" />
+        <div className="space-y-6">
+          {/* aria-busy tells screen readers "this part is updating, wait before reading it" */}
+          <div aria-busy={listLoading}>
+            {listLoading && list.key === null ? (
+              <div className="space-y-4">
+                <Skeleton className="h-24" />
+                <Skeleton className="h-24" />
+              </div>
+            ) : list.error ? (
+              <p className="text-sm text-danger" role="alert">
+                {list.error}
+              </p>
+            ) : list.reviews.length === 0 ? (
+              <p className="flex items-center gap-2 text-sm text-gray-500">
+                <MessageSquare size={16} aria-hidden="true" />{' '}
+                {sampleCount > 0
+                  ? 'No customer reviews yet. Generated sample reviews are listed separately below.'
+                  : 'No reviews yet.'}
+              </p>
+            ) : (
+              <ul className="space-y-4" aria-label="Reviews">
+                {list.reviews.map((r) => (
+                  <li key={r._id}>
+                    <ReviewItem review={r} mine={Boolean(user) && r.user?._id === user._id} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Pagination
+              page={list.meta?.page ?? page}
+              pages={list.meta?.pages}
+              onChange={setPage}
+            />
+          </div>
+
+          {sampleReviews.error ? (
+            <p className="text-sm text-danger" role="alert">
+              Could not load sample reviews. {sampleReviews.error}
+            </p>
+          ) : sampleReviewsLoading ? (
+            <div className="space-y-3" aria-label="Loading sample reviews">
               <Skeleton className="h-24" />
             </div>
-          ) : list.error ? (
-            <p className="text-sm text-danger" role="alert">
-              {list.error}
-            </p>
-          ) : list.reviews.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-gray-500">
-              <MessageSquare size={16} aria-hidden="true" /> No reviews yet.
-            </p>
-          ) : (
-            <ul className="space-y-4" aria-label="Reviews">
-              {list.reviews.map((r) => (
-                <li key={r._id}>
-                  <ReviewItem review={r} mine={Boolean(user) && r.user?._id === user._id} />
-                </li>
-              ))}
-            </ul>
-          )}
-          <Pagination page={list.meta?.page ?? page} pages={list.meta?.pages} onChange={setPage} />
+          ) : sampleReviews.reviews.length > 0 ? (
+            <section aria-labelledby="sample-reviews-heading" className="space-y-3">
+              <div>
+                <h3 id="sample-reviews-heading">Sample reviews</h3>
+                <p className="text-sm text-muted-foreground">
+                  Generated preview content, not feedback from actual customers. These examples are
+                  excluded from the product rating.
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <RatingStars value={sampleAverage} count={sampleCount} size={16} />
+                  <span className="text-xs text-muted-foreground">Sample rating only</span>
+                </div>
+              </div>
+              <ul className="space-y-4" aria-label="Sample reviews">
+                {sampleReviews.reviews.map((review) => (
+                  <li key={review._id}>
+                    <ReviewItem review={review} sample />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </div>
 
         <div>{sideBox}</div>

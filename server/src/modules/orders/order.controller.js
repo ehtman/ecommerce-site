@@ -7,6 +7,7 @@
  */
 import asyncHandler from '../../utils/asyncHandler.js';
 import { sendSuccess } from '../../utils/ApiResponse.js';
+import generateToken from '../../utils/generateToken.js';
 import * as orderService from './order.service.js';
 
 /* ---------- Customer ---------- */
@@ -15,6 +16,12 @@ import * as orderService from './order.service.js';
 export const placeOrder = asyncHandler(async (req, res) => {
   const order = await orderService.placeOrder(req.user._id, req.body);
   sendSuccess(res, 201, 'Order placed successfully', order);
+});
+
+export const placeGuestOrder = asyncHandler(async (req, res) => {
+  const { order, user } = await orderService.placeGuestOrder(req.body);
+  const account = user ? { token: generateToken(user), user } : null;
+  sendSuccess(res, 201, 'Order placed successfully', { order, account });
 });
 
 // GET /api/orders/my?page=&limit=&status=

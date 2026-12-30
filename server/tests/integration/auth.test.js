@@ -19,10 +19,48 @@ import {
 } from '../helpers/factories.js';
 import { User } from '../../src/modules/models.js';
 import { outbox } from '../../src/emails/sendEmail.js';
+import env from '../../src/config/env.js';
 
 beforeAll(connectTestDB);
 afterEach(clearTestDB);
 afterAll(closeTestDB);
+
+describe('temporarily paused customer accounts', () => {
+  it('blocks customer auth/profile routes without altering users or blocking admin login', async () => {
+    const user = await createUser();
+    const admin = await createAdmin();
+    const previous = env.CUSTOMER_ACCOUNTS_ENABLED;
+    env.CUSTOMER_ACCOUNTS_ENABLED = false;
+    try {
+      expect(
+        (
+          await api().post('/api/auth/register').send({
+            name: 'New Customer',
+            email: uniqueEmail(),
+            password: PASSWORD,
+          })
+        ).status,
+      ).toBe(503);
+      expect(
+        (await api().post('/api/auth/login').send({ email: user.email, password: PASSWORD }))
+          .status,
+      ).toBe(503);
+      expect(
+        (await api().get('/api/users/profile').set('Authorization', bearer(user))).status,
+      ).toBe(503);
+      expect(
+        (await api().post('/api/auth/admin/login').send({ email: admin.email, password: PASSWORD }))
+          .status,
+      ).toBe(200);
+      expect((await api().get('/api/admin/users').set('Authorization', bearer(admin))).status).toBe(
+        503,
+      );
+      expect(await User.findById(user._id)).toBeTruthy();
+    } finally {
+      env.CUSTOMER_ACCOUNTS_ENABLED = previous;
+    }
+  });
+});
 
 describe('POST /api/auth/register', () => {
   const valid = () => ({ name: 'Ali Khan', email: uniqueEmail(), password: PASSWORD });
@@ -332,6 +370,43 @@ describe('POST /api/auth/resend-verification', () => {
 });
 
 describe('Forgot / reset password flow', () => {
+  it('sends an expiring account setup link only for passwordless guest accounts', async () => {
+    const user = await createUser({ passwordSetupRequired: true });
+    const response = await api()
+      .post('/api/auth/password-setup')
+      .send({ email: user.email.toUpperCase() });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toMatch(/If this email belongs to an account/);
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0].subject).toBe('Complete your ShopEase account');
+    const token = tokenFromLastEmail(user.email);
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+
+    const setup = await api()
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'SetupPass123' });
+    expect(setup.status).toBe(200);
+    expect((await User.findById(user._id)).passwordSetupRequired).toBe(false);
+    expect(
+      (await api().post('/api/auth/login').send({ email: user.email, password: 'SetupPass123' }))
+        .status,
+    ).toBe(200);
+  });
+
+  it('returns the same response and sends no setup email for unknown or password-ready accounts', async () => {
+    const ready = await createUser();
+    const existing = await api().post('/api/auth/password-setup').send({ email: ready.email });
+    const unknown = await api()
+      .post('/api/auth/password-setup')
+      .send({ email: 'unknown-setup@test.com' });
+
+    expect(existing.status).toBe(200);
+    expect(unknown.status).toBe(200);
+    expect(existing.body.message).toBe(unknown.body.message);
+    expect(outbox).toHaveLength(0);
+  });
+
   it('forgot → token from email → reset → login with the new password', async () => {
     const user = await createUser();
     const forgot = await api().post('/api/auth/forgot-password').send({ email: user.email });

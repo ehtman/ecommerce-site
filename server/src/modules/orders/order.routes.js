@@ -12,13 +12,21 @@
  */
 import { Router } from 'express';
 import { protect, authorize, requireVerifiedEmail } from '../../middleware/auth.middleware.js';
+import { authLimiter } from '../../middleware/rateLimit.middleware.js';
 import { validate, validateObjectId } from '../../middleware/validate.middleware.js';
 import { ROLES } from '../../config/constants.js';
 import * as c from './order.controller.js';
-import { placeOrderRules, cancelRules, listRules } from './order.validation.js';
+import {
+  placeGuestOrderRules,
+  placeOrderRules,
+  cancelRules,
+  listRules,
+} from './order.validation.js';
 
 /* ---------- /api/orders ---------- */
 const router = Router();
+
+router.post('/guest', authLimiter, validate(placeGuestOrderRules), c.placeGuestOrder);
 router.use(protect); // every order route needs a login
 
 const customer = authorize(ROLES.CUSTOMER); // admins do not buy

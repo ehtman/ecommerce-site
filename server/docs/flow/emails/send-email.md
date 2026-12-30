@@ -4,12 +4,14 @@ The one shared function every service uses to send an email (verification, passw
 
 ```mermaid
 flowchart TD
-    CALL["Calling service<br/>registerUser, resendVerification, forgotPassword, resetPassword<br/>auth.service.js, changePassword user.service.js"] --> TPL{"Which template?<br/>emails/templates.js"}
+    CALL["Calling service<br/>registerUser, resendVerification, forgotPassword, requestPasswordSetup, resetPassword<br/>auth.service.js, order.service.js, changePassword user.service.js"] --> TPL{"Which template?<br/>emails/templates.js"}
     TPL -->|verify| T1["verifyEmailTemplate name, token<br/>subject Verify your ShopEase email<br/>link FRONTEND_URL/verify-email?token=..., valid 24h"]
     TPL -->|reset| T2["resetPasswordTemplate name, token<br/>subject Reset your ShopEase password<br/>link FRONTEND_URL/reset-password?token=..., valid 30 min"]
+    TPL -->|setup| T2B["passwordSetupTemplate name, token<br/>subject Complete your ShopEase account<br/>link FRONTEND_URL/reset-password?token=...&setup=1, valid 30 min"]
     TPL -->|notice| T3["passwordChangedTemplate name<br/>subject Your ShopEase password was changed"]
     T1 --> LAY["layout + button + escapeHtml name<br/>returns subject, html, text"]
     T2 --> LAY
+    T2B --> LAY
     T3 --> LAY
     LAY --> SE["sendEmail to, subject, html, text<br/>emails/sendEmail.js"]
     SE --> D1{"env.isTest?"}
@@ -24,4 +26,8 @@ flowchart TD
     RET --> NEXT["Service continues<br/>controller sends its success response"]
 ```
 
-**Files involved:** `server/src/emails/sendEmail.js` (sendEmail, nodemailer transporter, test outbox and clearOutbox), `server/src/emails/templates.js` (verifyEmailTemplate, resetPasswordTemplate, passwordChangedTemplate, layout, button, escapeHtml), `server/src/config/env.js` (SMTP_*, EMAIL_FROM, FRONTEND_URL, isTest), `server/src/modules/auth/auth.service.js` (callers: registerUser, resendVerification, forgotPassword, resetPassword), `server/src/modules/users/user.service.js` (caller: changePassword).
+**Files involved:** `server/src/emails/sendEmail.js` (sendEmail, nodemailer transporter, test outbox and clearOutbox), `server/src/emails/templates.js` (verifyEmailTemplate, resetPasswordTemplate, passwordSetupTemplate, orderConfirmationTemplate, passwordChangedTemplate, layout, button, escapeHtml), `server/src/config/env.js` (SMTP_*, EMAIL_FROM, FRONTEND_URL, isTest), `server/src/modules/auth/auth.service.js` (callers: registerUser, resendVerification, forgotPassword, requestPasswordSetup, resetPassword), `server/src/modules/orders/order.service.js` (guest order receipt and account setup email), `server/src/modules/users/user.service.js` (caller: changePassword).
+
+Guest orders always send the confirmation receipt. Password setup emails are sent only when a
+new customer account is created, which requires `CUSTOMER_ACCOUNTS_ENABLED=true`; by default,
+the guest order stores the customer's contact details on the order without creating an account.

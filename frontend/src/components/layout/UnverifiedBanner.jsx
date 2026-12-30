@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { authApi } from '../../api/authApi';
 import { selectCurrentUser } from '../../store/slices/authSlice';
 import { ROLES } from '../../utils/constants';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 
 export default function UnverifiedBanner() {
   const user = useSelector(selectCurrentUser);
@@ -21,7 +22,14 @@ export default function UnverifiedBanner() {
 
   // Hooks (useSelector, useState) must run on EVERY render, in the same order,
   // so the "early return" comes AFTER them. That's one of the "Rules of Hooks".
-  if (!user || user.role !== ROLES.CUSTOMER || user.isEmailVerified) return null;
+  if (
+    !CUSTOMER_ACCOUNTS_ENABLED ||
+    !user ||
+    user.role !== ROLES.CUSTOMER ||
+    user.isEmailVerified
+  ) {
+    return null;
+  }
 
   const resend = async () => {
     setSending(true);

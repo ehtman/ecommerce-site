@@ -38,6 +38,7 @@ export async function changePassword(userId, currentPassword, newPassword) {
       'Google accounts do not have a password. Use "Forgot password" to create one.',
     );
   }
+
   // Prove it's really the owner (a stolen, still-open session cannot change the password)
   if (!(await user.comparePassword(currentPassword))) {
     throw new ApiError(401, 'Current password is incorrect', [
@@ -52,5 +53,18 @@ export async function changePassword(userId, currentPassword, newPassword) {
   user.password = newPassword; // hashed by the pre-save hook, which also sets passwordChangedAt
   await user.save();
   await sendEmail({ to: user.email, ...passwordChangedTemplate(user.name) });
+  return user;
+}
+
+export async function setInitialPassword(userId, password) {
+  const user = await User.findById(userId);
+  if (!user?.passwordSetupRequired) {
+    throw new ApiError(400, 'Password setup is not required for this account');
+  }
+  user.password = password;
+  user.passwordSetupRequired = false;
+  user.passwordResetTokenHash = undefined;
+  user.passwordResetExpires = undefined;
+  await user.save();
   return user;
 }

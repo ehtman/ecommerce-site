@@ -75,6 +75,7 @@ const userSchema = new Schema(
     // sparse: the unique rule ignores users WITHOUT a googleId (most local users)
     googleId: { type: String, unique: true, sparse: true },
     isEmailVerified: { type: Boolean, default: false },
+    passwordSetupRequired: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true }, // false = account disabled by an admin
 
     // Hashes of the emailed tokens + their expiry dates (all hidden by default)

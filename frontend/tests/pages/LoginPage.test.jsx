@@ -7,14 +7,17 @@ import { screen, waitFor } from '@testing-library/react';
 import { http } from 'msw';
 import { currentPath, renderApp } from '../helpers/renderWithProviders';
 import { server } from '../msw/server';
-import { fail, url } from '../msw/handlers';
+import { fail, ok, url } from '../msw/handlers';
 import { ADMIN_TOKEN, CUSTOMER_TOKEN, GOOD_PASSWORD, admin, customer } from '../msw/fixtures';
 
 // Fill the form the way a person would: click, type, submit
 async function fillLogin(user, { email, password }) {
   if (email) await user.type(screen.getByLabelText('Email'), email);
-  if (password) await user.type(screen.getByLabelText('Password'), password);
-  await user.click(screen.getByRole('button', { name: 'Log in' }));
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  if (password) await user.type(await screen.findByLabelText('Password'), password);
+  if (password) {
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+  }
 }
 
 describe('LoginPage', () => {
@@ -39,10 +42,30 @@ describe('LoginPage', () => {
     const { user } = renderApp('/login');
     await fillLogin(user, {});
     expect(await screen.findByText('Email is required')).toBeInTheDocument();
-    expect(screen.getByText('Password is required')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
     expect(spy).not.toHaveBeenCalled();
     server.events.removeAllListeners();
+  });
+
+  it('uses the generic email-first step before password entry', async () => {
+    let sentBody;
+    server.use(
+      http.post(url('/auth/password-setup'), async ({ request }) => {
+        sentBody = await request.json();
+        return ok(
+          'If this email belongs to an account that needs a password, a setup link has been sent.',
+        );
+      }),
+    );
+    const { user } = renderApp('/login');
+    await user.type(screen.getByLabelText('Email'), customer.email);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument();
+    expect(
+      screen.getByText(/If this email belongs to an account that needs a password/),
+    ).toBeInTheDocument();
+    expect(sentBody).toEqual({ email: customer.email });
   });
 
   it('logs a customer in: toast, token saved, back to the home page', async () => {
@@ -94,12 +117,13 @@ describe('LoginPage', () => {
 
   it('shows server field errors under the matching input', async () => {
     server.use(
-      http.post(url('/auth/login'), () =>
+      http.post(url('/auth/password-setup'), () =>
         fail(400, 'Validation failed', [{ field: 'email', message: 'Email is not allowed' }]),
       ),
     );
     const { user } = renderApp('/login');
-    await fillLogin(user, { email: customer.email, password: GOOD_PASSWORD });
+    await user.type(screen.getByLabelText('Email'), customer.email);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Email is not allowed')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is not allowed');
   });

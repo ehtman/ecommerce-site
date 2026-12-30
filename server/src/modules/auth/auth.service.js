@@ -14,6 +14,7 @@ import sendEmail from '../../emails/sendEmail.js';
 import {
   verifyEmailTemplate,
   resetPasswordTemplate,
+  passwordSetupTemplate,
   passwordChangedTemplate,
 } from '../../emails/templates.js';
 import { googleVerifier } from './google.verifier.js';
@@ -121,11 +122,29 @@ export async function forgotPassword(email) {
   await sendEmail({ to: user.email, ...resetPasswordTemplate(user.name, token) });
 }
 
+/**
+ * Send a one-time password setup link only to an active local account that still needs one.
+ * The controller always gives the same response, whether or not an email was sent.
+ */
+export async function requestPasswordSetup(email) {
+  const user = await User.findOne({
+    email,
+    authProvider: 'local',
+    isActive: true,
+    passwordSetupRequired: true,
+  });
+  if (!user) return;
+  const token = user.createPasswordResetToken();
+  await user.save({ validateModifiedOnly: true });
+  await sendEmail({ to: user.email, ...passwordSetupTemplate(user.name, token) });
+}
+
 /** Set a new password using the emailed reset token. */
 export async function resetPassword(token, newPassword) {
   const user = await User.findByResetToken(token);
   if (!user) throw new ApiError(400, 'Reset link is invalid or has expired');
   user.password = newPassword; // pre-save hook hashes it and sets passwordChangedAt
+  user.passwordSetupRequired = false;
   user.passwordResetTokenHash = undefined; // single use
   user.passwordResetExpires = undefined;
   await user.save();

@@ -38,7 +38,7 @@ function button(href, label) {
 
 // Sent after registration and on "resend verification"
 export function verifyEmailTemplate(name, token) {
-  const link = `${env.FRONTEND_URL}/verify-email?token=${token}`; // frontend page + token
+  const link = `${env.FRONTEND_URL}/verify-email?token=${token}`;
   return {
     subject: 'Verify your ShopEase email',
     html: layout(
@@ -62,6 +62,18 @@ export function resetPasswordTemplate(name, token) {
   };
 }
 
+export function passwordSetupTemplate(name, token) {
+  const link = `${env.FRONTEND_URL}/reset-password?token=${token}&setup=1`;
+  return {
+    subject: 'Complete your ShopEase account',
+    html: layout(
+      `Hi ${escapeHtml(name)}, complete your account`,
+      `<p>Choose a password to finish setting up your ShopEase account. This one-time link is valid for 30 minutes.</p>${button(link, 'Set password')}`,
+    ),
+    text: `Hi ${name}, complete your ShopEase account by setting a password: ${link} This one-time link is valid for 30 minutes.`,
+  };
+}
+
 // Security notice after the password was changed or reset
 export function passwordChangedTemplate(name) {
   return {
@@ -74,13 +86,29 @@ export function passwordChangedTemplate(name) {
   };
 }
 
+export function contactMessageTemplate({ name, email, subject, message }) {
+  return {
+    subject: `ShopEase contact: ${subject}`,
+    html: layout(
+      'New contact message',
+      `<p><b>From:</b> ${escapeHtml(name)} (${escapeHtml(email)})</p>
+      <p><b>Subject:</b> ${escapeHtml(subject)}</p>
+      <p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
+    ),
+    text: `From: ${name} (${email})\nSubject: ${subject}\n\n${message}`,
+  };
+}
+
 /* ---------- Orders (branch 07) ---------- */
 
 // Money as customers read it: 12500 → "Rs 12,500" (all amounts are whole rupees)
 const rs = (n) => `Rs ${Number(n).toLocaleString('en-PK')}`;
 
 // Where the customer can see the order in the React app
-const orderLink = (order) => `${env.FRONTEND_URL}/account/orders/${order._id}`;
+const orderLink = (order) =>
+  order.user && env.CUSTOMER_ACCOUNTS_ENABLED
+    ? `${env.FRONTEND_URL}/account/orders/${order._id}`
+    : null;
 
 // The receipt table: one row per item, then the money breakdown.
 // Product names come from the database, but an admin typed them, so we still escape them.
@@ -88,7 +116,7 @@ function itemsTable(order) {
   const rows = order.items
     .map(
       (i) =>
-        `<tr><td style="padding:6px 0">${escapeHtml(i.name)} × ${i.quantity}</td><td style="text-align:right">${rs(i.subtotal)}</td></tr>`,
+        `<tr><td style="padding:6px 0">${escapeHtml(i.name)} × ${i.quantity}</td><td style="text-align:right">${rs(i.subtotal ?? Number(i.price) * Number(i.quantity))}</td></tr>`,
     )
     .join('');
   return `<table style="width:100%;border-collapse:collapse;font-size:14px">
@@ -103,13 +131,21 @@ function itemsTable(order) {
 // Sent right after a COD order is placed (branch 08: after Stripe confirms a CARD payment)
 export function orderConfirmationTemplate(name, order) {
   const link = orderLink(order);
-  const a = order.shippingAddress; // the SNAPSHOT stored in the order, not the live address
+  const a = order.shippingAddress;
   // Every customer-typed value is escaped (name, address lines…)
   const shipTo = [
     `${escapeHtml(a.fullName)}, ${escapeHtml(a.phone)}`,
     `${escapeHtml(a.addressLine1)}${a.addressLine2 ? `, ${escapeHtml(a.addressLine2)}` : ''}`,
     `${escapeHtml(a.city)}, ${escapeHtml(a.province)} ${escapeHtml(a.postalCode)}`,
   ].join('<br/>');
+  const textItems = order.items
+    .map(
+      (item) =>
+        `- ${item.name} x ${item.quantity}: ${rs(
+          item.subtotal ?? Number(item.price) * Number(item.quantity),
+        )}`,
+    )
+    .join('\n');
   return {
     subject: `Order ${order.orderNumber} confirmed`,
     html: layout(
@@ -117,9 +153,20 @@ export function orderConfirmationTemplate(name, order) {
       `<p>Order number: <b>${order.orderNumber}</b><br/>Payment: ${order.paymentMethod === 'COD' ? 'Cash on Delivery' : 'Card'}</p>
       ${itemsTable(order)}
       <p style="margin-top:16px"><b>Ship to:</b><br/>${shipTo}</p>
-      ${button(link, 'View order')}`,
+      ${link ? button(link, 'View order') : '<p>Keep your order number for reference.</p>'}`,
     ),
-    text: `Order ${order.orderNumber} placed. Total ${rs(order.totalPrice)}. ${link}`,
+    text: [
+      `Order ${order.orderNumber} placed.`,
+      `Payment: ${order.paymentMethod === 'COD' ? 'Cash on Delivery' : 'Card'}`,
+      'Items:',
+      textItems,
+      `Items subtotal: ${rs(order.itemsPrice)}`,
+      `Discount: ${rs(order.discountPrice)}`,
+      `Shipping: ${order.shippingPrice ? rs(order.shippingPrice) : 'Free'}`,
+      `Total: ${rs(order.totalPrice)}`,
+      `Ship to: ${a.fullName}, ${a.phone}, ${a.addressLine1}${a.addressLine2 ? `, ${a.addressLine2}` : ''}, ${a.city}, ${a.province} ${a.postalCode}`,
+      link ? `View order: ${link}` : 'Keep your order number for reference.',
+    ].join('\n'),
   };
 }
 
@@ -136,7 +183,6 @@ const STATUS_TEXT = {
 export function orderStatusTemplate(name, order) {
   const link = orderLink(order);
   const sentence = STATUS_TEXT[order.status] || 'was updated';
-  // Extra lines only when they make sense for this status
   const extra =
     order.status === 'shipped' && order.trackingNumber
       ? `<p>Tracking number: <b>${escapeHtml(order.trackingNumber)}</b></p>`
@@ -149,8 +195,8 @@ export function orderStatusTemplate(name, order) {
     subject: `Order ${order.orderNumber} ${sentence}`,
     html: layout(
       `Hi ${escapeHtml(name)}`,
-      `<p>Your order <b>${order.orderNumber}</b> ${sentence}.</p>${extra}${reason}${button(link, 'View order')}`,
+      `<p>Your order <b>${order.orderNumber}</b> ${sentence}.</p>${extra}${reason}${link ? button(link, 'View order') : ''}`,
     ),
-    text: `Your order ${order.orderNumber} ${sentence}. ${link}`,
+    text: `Your order ${order.orderNumber} ${sentence}.${link ? ` View order: ${link}` : ''}`,
   };
 }

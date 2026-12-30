@@ -81,6 +81,12 @@ export const handlers = [
     return ok('Login successful', { token, user });
   }),
 
+  http.post(url('/auth/password-setup'), () =>
+    ok(
+      'If this email belongs to an account that needs a password, a setup link has been sent.',
+    ),
+  ),
+
   http.post(url('/auth/admin/login'), async ({ request }) => {
     const { email, password } = await request.json();
     if (password !== GOOD_PASSWORD) return fail(401, 'Invalid email or password');

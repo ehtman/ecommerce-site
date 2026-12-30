@@ -65,6 +65,48 @@ describe('ReviewSection – list and summary', () => {
     openAs();
     expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
   });
+
+  it('discloses generated sample reviews and keeps them separate from the rating', async () => {
+    reviewsDb.samples = [
+      {
+        _id: '66a00000000000000000beef',
+        reviewerName: 'Demo Reviewer',
+        rating: 5,
+        title: 'Good quality so far',
+        comment: 'This is generated sample content for previewing the product page.',
+        createdAt: '2026-10-10T10:00:00.000Z',
+      },
+    ];
+    openAs();
+
+    const sampleList = await screen.findByRole('list', { name: 'Sample reviews' });
+    expect(within(sampleList).getByText(/Demo Reviewer/)).toBeInTheDocument();
+    expect(within(sampleList).getByText('Sample review')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Generated preview content, not feedback from actual customers/),
+    ).toBeInTheDocument();
+    expect(within(sampleList).queryByText(/Verified buyer/)).not.toBeInTheDocument();
+    expect(summary()).toHaveTextContent('4.0 out of 5 · 7 reviews');
+  });
+
+  it('explains that generated samples are present when there are no customer reviews', async () => {
+    reviewsDb.reviews = [];
+    reviewsDb.samples = [
+      {
+        _id: '66a00000000000000000beef',
+        reviewerName: 'Demo Reviewer',
+        rating: 5,
+        title: 'Good quality so far',
+        comment: 'This is generated sample content for previewing the product page.',
+        createdAt: '2026-10-10T10:00:00.000Z',
+      },
+    ];
+    openAs();
+
+    expect(await screen.findByText(/No customer reviews yet/)).toBeInTheDocument();
+    expect(summary()).toHaveTextContent('No customer ratings yet · 1 sample review below');
+    expect(screen.getByText('Sample rating only')).toBeInTheDocument();
+  });
 });
 
 describe('ReviewSection – who may write a review', () => {

@@ -11,6 +11,7 @@
  */
 import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import MainLayout from '../layouts/MainLayout';
 import AccountLayout from '../layouts/AccountLayout';
 import AdminLayout from '../layouts/AdminLayout';
@@ -24,6 +25,9 @@ import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from '../pages
 import NotFoundPage from '../pages/public/NotFoundPage';
 import ShopPage from '../pages/public/ShopPage';
 import ProductDetailPage from '../pages/public/ProductDetailPage';
+import AboutPage from '../pages/public/AboutPage';
+import ContactPage from '../pages/public/ContactPage';
+import GuestCheckoutPage from '../pages/public/GuestCheckoutPage';
 
 // Customer pages
 import ProfilePage from '../pages/customer/ProfilePage';
@@ -35,6 +39,8 @@ import CheckoutPage from '../pages/customer/CheckoutPage';
 import OrderSuccessPage from '../pages/customer/OrderSuccessPage';
 import OrdersPage from '../pages/customer/OrdersPage';
 import OrderDetailPage from '../pages/customer/OrderDetailPage';
+import { selectCurrentUser } from '../store/slices/authSlice';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../config/features';
 
 // Admin pages are LAZY-LOADED ("code splitting"): `lazy(() => import(...))` puts them in a
 // separate JavaScript file that the browser downloads only when an admin page is opened.
@@ -58,6 +64,13 @@ const ReviewsPage = lazy(() => import('../pages/admin/ReviewsPage'));
 const CouponsPage = lazy(() => import('../pages/admin/CouponsPage'));
 const ReportsPage = lazy(() => import('../pages/admin/ReportsPage'));
 
+function CheckoutRoute() {
+  const user = useSelector(selectCurrentUser);
+  if (user?.role === 'admin') return <Navigate to="/admin" replace />;
+  if (!user || !user.isEmailVerified) return <GuestCheckoutPage />;
+  return <CheckoutPage />;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -68,38 +81,41 @@ export default function AppRoutes() {
             the product in a URL PARAMETER: ":slug" matches any text and useParams() reads it. */}
         <Route path="/shop" element={<ShopPage />} />
         <Route path="/product/:slug" element={<ProductDetailPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutRoute />} />
+        <Route path="/order-success/:id" element={<OrderSuccessPage />} />
         {/* Links from emails land here; they work logged in or out */}
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        {CUSTOMER_ACCOUNTS_ENABLED && (
+          <>
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+          </>
+        )}
 
-        {/* Only for visitors who are NOT logged in */}
-        <Route element={<GuestRoute />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-        </Route>
+        {CUSTOMER_ACCOUNTS_ENABLED && (
+          <>
+            {/* Only for visitors who are NOT logged in */}
+            <Route element={<GuestRoute />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+            </Route>
 
-        {/* Only for logged-in customers */}
-        <Route element={<ProtectedRoute />}>
-          {/* Branch 14: the cart. A guest who opens /cart (or clicks the Navbar icon) is sent
-              to /login?redirect=%2Fcart and comes back here after logging in. */}
-          <Route path="/cart" element={<CartPage />} />
-          {/* Branch 15: full-width pages (no account tabs) for buying */}
-          <Route path="/checkout" element={<CheckoutPage />} />
-          {/* Stripe's success_url also points here (/order-success/<orderId>) */}
-          <Route path="/order-success/:id" element={<OrderSuccessPage />} />
-          <Route path="/account" element={<AccountLayout />}>
-            {/* /account → /account/profile, so the Profile tab is highlighted */}
-            <Route index element={<Navigate to="profile" replace />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="addresses" element={<AddressesPage />} />
-            {/* Branch 14: saved products, as a tab of the account area */}
-            <Route path="wishlist" element={<WishlistPage />} />
-            {/* Branch 15: order history inside the account tabs. ":id" = the order's _id */}
-            <Route path="orders" element={<OrdersPage />} />
-            <Route path="orders/:id" element={<OrderDetailPage />} />
-          </Route>
-        </Route>
+            {/* Only for logged-in customers */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/account" element={<AccountLayout />}>
+                <Route index element={<Navigate to="profile" replace />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="addresses" element={<AddressesPage />} />
+                <Route path="wishlist" element={<WishlistPage />} />
+                <Route path="orders" element={<OrdersPage />} />
+                <Route path="orders/:id" element={<OrderDetailPage />} />
+              </Route>
+            </Route>
+          </>
+        )}
 
         {/* path="*" matches anything not matched above → 404 page */}
         <Route path="*" element={<NotFoundPage />} />
@@ -121,8 +137,12 @@ export default function AppRoutes() {
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
           <Route path="orders/:id" element={<AdminOrderDetailPage />} />
-          <Route path="customers" element={<CustomersPage />} />
-          <Route path="customers/:id" element={<CustomerDetailPage />} />
+          {CUSTOMER_ACCOUNTS_ENABLED && (
+            <>
+              <Route path="customers" element={<CustomersPage />} />
+              <Route path="customers/:id" element={<CustomerDetailPage />} />
+            </>
+          )}
           <Route path="reviews" element={<ReviewsPage />} />
           <Route path="coupons" element={<CouponsPage />} />
           <Route path="reports" element={<ReportsPage />} />

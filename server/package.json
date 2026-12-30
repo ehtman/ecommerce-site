@@ -9,6 +9,7 @@
     "dev": "node init && nodemon src/server.js",
     "start": "node init && node src/server.js",
     "seed": "node src/db/scripts/seed.js",
+    "seed:reviews": "node src/db/scripts/seedReviews.js",
     "seed:admin": "node src/db/scripts/seedAdmin.js",
     "db:indexes": "node src/db/scripts/syncIndexes.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",

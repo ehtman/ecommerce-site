@@ -19,6 +19,8 @@ import wishlistReducer from './slices/wishlistSlice'; // branch 14
 import checkoutReducer, { CHECKOUT_STORAGE_KEY } from './slices/checkoutSlice';
 import { clearToken, saveToken } from '../utils/storage';
 
+const GUEST_CART_KEY = 'shopease_guest_cart';
+
 /**
  * Keeps localStorage in sync with state.auth.token.
  *
@@ -57,6 +59,28 @@ export function persistCheckout(store) {
   });
 }
 
+export function persistGuestCart(store) {
+  let lastCart = store.getState().cart;
+  return store.subscribe(() => {
+    const { cart, auth } = store.getState();
+    if (cart === lastCart) return;
+    lastCart = cart;
+    try {
+      if (auth.user) {
+        localStorage.removeItem(GUEST_CART_KEY);
+      } else {
+        const { items, itemCount, subtotal, shipping, total, hasIssues } = cart;
+        localStorage.setItem(
+          GUEST_CART_KEY,
+          JSON.stringify({ items, itemCount, subtotal, shipping, total, hasIssues }),
+        );
+      }
+    } catch {
+      // Guest cart remains usable in memory when browser storage is unavailable.
+    }
+  });
+}
+
 // Builds a new store. Later branches add their reducers here (cart, wishlist, category…).
 export function setupStore(preloadedState) {
   const store = configureStore({
@@ -72,6 +96,7 @@ export function setupStore(preloadedState) {
   });
   persistToken(store);
   persistCheckout(store);
+  persistGuestCart(store);
   return store;
 }
 

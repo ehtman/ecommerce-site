@@ -75,6 +75,16 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   sendSuccess(res, 200, 'If an account exists for this email, a reset link has been sent');
 });
 
+// POST /api/auth/password-setup – same response whether or not the account needs setup
+export const requestPasswordSetup = asyncHandler(async (req, res) => {
+  await authService.requestPasswordSetup(req.body.email);
+  sendSuccess(
+    res,
+    200,
+    'If this email belongs to an account that needs a password, a setup link has been sent.',
+  );
+});
+
 // POST /api/auth/reset-password
 export const resetPassword = asyncHandler(async (req, res) => {
   await authService.resetPassword(req.body.token, req.body.password);

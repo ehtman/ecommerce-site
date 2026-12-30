@@ -133,8 +133,10 @@ export default function OrdersPage() {
             label: 'Customer',
             render: (o) => (
               <div>
-                <p>{o.user?.name}</p>
-                <p className="text-xs text-gray-500">{o.user?.email}</p>
+                <p>{o.customer?.name || o.guestName || o.user?.name || o.shippingAddress?.fullName}</p>
+                <p className="text-xs text-gray-500">
+                  {o.customer?.email || o.guestEmail || o.user?.email}
+                </p>
               </div>
             ),
           },

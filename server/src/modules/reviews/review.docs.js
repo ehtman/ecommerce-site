@@ -55,6 +55,17 @@ const review = {
 };
 const oneReview = envelope(review);
 const reviewPage = envelope({ type: 'array', items: review }, true);
+const sampleReview = {
+  type: 'object',
+  properties: {
+    _id: { type: 'string' },
+    reviewerName: { type: 'string', example: 'Demo Reviewer' },
+    rating: { type: 'integer', minimum: REVIEW.RATING_MIN, maximum: REVIEW.RATING_MAX },
+    title: { type: 'string' },
+    comment: { type: 'string' },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+};
 
 // The two kinds of `:id` in review URLs
 const productIdParam = {
@@ -114,6 +125,23 @@ export default {
     },
   ],
   paths: {
+    '/products/{id}/sample-reviews': {
+      get: {
+        tags: ['Reviews'],
+        summary: 'Preview-only sample reviews (not customer feedback)',
+        description:
+          'Generated demo content shown separately from customer reviews and excluded from product ratings.',
+        parameters: [productIdParam],
+        responses: {
+          200: {
+            description: 'Sample reviews fetched',
+            ...envelope({ type: 'array', items: sampleReview }),
+          },
+          400: err('BadRequest'),
+          404: error('Product not found'),
+        },
+      },
+    },
     '/products/{id}/reviews': {
       get: {
         tags: ['Reviews'],

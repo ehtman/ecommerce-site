@@ -64,6 +64,9 @@ export const loginRules = [
 // POST /api/auth/forgot-password
 export const emailOnlyRules = [email];
 
+// POST /api/auth/password-setup – the response is generic to prevent email enumeration
+export const passwordSetupRules = [email];
+
 // POST /api/auth/verify-email
 export const tokenRules = [
   body('token')

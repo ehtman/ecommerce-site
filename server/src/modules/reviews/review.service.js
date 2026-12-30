@@ -15,7 +15,7 @@
  *          product's average.
  * After every change the model's hooks recalculate Product.ratingAverage / ratingCount.
  */
-import { Review, Order, Product } from '../models.js';
+import { Review, SampleReview, Order, Product } from '../models.js';
 import ApiError from '../../utils/ApiError.js';
 import { getPagination, buildMeta } from '../../utils/pagination.js';
 import { ORDER_STATUS, ROLES, REVIEW } from '../../config/constants.js';
@@ -66,6 +66,17 @@ export async function listForProduct(productId, query) {
     Review.countDocuments(filter),
   ]);
   return { data: reviews, meta: buildMeta(page, limit, total) };
+}
+
+/** GET /api/products/:id/sample-reviews – clearly disclosed preview-only content. */
+export async function listSampleReviews(productId) {
+  if (!(await Product.exists({ _id: productId, isActive: true })))
+    throw new ApiError(404, 'Product not found');
+  return SampleReview.find({ product: productId })
+    .select('reviewerName rating title comment createdAt')
+    .sort(NEWEST_FIRST)
+    .limit(8)
+    .lean();
 }
 
 /* ---------- Customer ---------- */

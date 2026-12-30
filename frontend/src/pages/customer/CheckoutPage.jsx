@@ -53,6 +53,7 @@ import { Textarea } from '../../components/common/Input';
 import Spinner, { FullPageSpinner } from '../../components/common/Spinner';
 import AddressForm from '../../components/checkout/AddressForm';
 import { AddressBlock, OrderTotals } from '../../components/order/OrderParts';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 
 // The wizard's steps. Step NUMBERS (1, 2, 3) are stored in Redux; these are only the labels.
 const STEPS = ['Address', 'Payment', 'Review'];
@@ -285,7 +286,10 @@ export default function CheckoutPage() {
     } catch (err) {
       // The ORDER exists already (unpaid). The customer can retry with "Pay now" on its page.
       toast.error(`${err.message}. You can pay from your order page.`);
-      navigate(`/account/orders/${orderId}`, { replace: true });
+      navigate(
+        CUSTOMER_ACCOUNTS_ENABLED ? `/account/orders/${orderId}` : `/order-success/${orderId}`,
+        { replace: true },
+      );
     }
   };
 

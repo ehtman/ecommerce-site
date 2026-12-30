@@ -84,6 +84,15 @@ const shippingAddressSchema = new Schema(
   { _id: false },
 );
 
+const customerSnapshotSchema = new Schema(
+  {
+    name: { type: String, trim: true },
+    email: { type: String, trim: true, lowercase: true },
+    phone: String,
+  },
+  { _id: false },
+);
+
 // Card payment details. Branch 08: filled in by the Stripe checkout/webhook.
 const paymentResultSchema = new Schema(
   {
@@ -124,7 +133,10 @@ const orderSchema = new Schema(
     // Human-friendly number for emails and support calls, e.g. ORD-20261117-48213.
     // `unique` makes MongoDB refuse a duplicate (the service retries once if that happens).
     orderNumber: { type: String, unique: true },
-    user: { type: Schema.Types.ObjectId, ref: 'User', required: true }, // the OWNER
+    user: { type: Schema.Types.ObjectId, ref: 'User' }, // absent for a guest checkout
+    customer: { type: customerSnapshotSchema, default: undefined },
+    guestEmail: { type: String, trim: true, lowercase: true },
+    guestName: { type: String, trim: true },
     items: {
       type: [orderItemSchema],
       validate: { validator: (a) => a.length > 0, message: 'Order must have at least one item' },

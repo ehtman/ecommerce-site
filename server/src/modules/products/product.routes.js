@@ -33,6 +33,7 @@ router.get('/:slug', c.getBySlug);
 // ---------- Reviews nested under a product id (branch 09) ----------
 // Two-segment paths never clash with GET /:slug.
 // Public: anyone may read the visible reviews of a product
+router.get('/:id/sample-reviews', validateObjectId('id'), reviews.listSampleReviews);
 router.get('/:id/reviews', validateObjectId('id'), reviews.listForProduct);
 // Logged-in: "may I review this?" (the UI shows or hides the review form)
 router.get('/:id/reviews/eligibility', protect, validateObjectId('id'), reviews.eligibility);

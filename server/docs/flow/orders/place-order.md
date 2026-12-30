@@ -1,6 +1,9 @@
 # Place an order (checkout) – `POST /api/orders`
 
 A logged-in customer with a verified email turns their cart into an order. The server reads the cart, products, address and coupon from the database, reserves stock, consumes the coupon, creates the order and empties the cart inside ONE MongoDB transaction, then emails a confirmation for COD orders.
+Each new order also snapshots the buyer's name, email and phone into `order.customer`, alongside
+the delivery-address snapshot, so admin order records retain contact details even if an account
+is later edited or deleted.
 
 ```mermaid
 flowchart TD
@@ -100,5 +103,15 @@ flowchart TD
 ```
 
 Any `ApiError` thrown inside `withTransaction` aborts the transaction, so every stock reservation, coupon use and cart change made so far is undone before the error reaches `errorHandler`.
+
+## Guest checkout – `POST /api/orders/guest`
+
+Visitors may place a COD order without an account. The public route validates the delivery
+details and submitted product IDs/quantities, then recalculates prices and shipping from the
+database and reserves stock inside a MongoDB transaction. It stores the buyer's name, email and
+phone in the order and sends the receipt. With the default `CUSTOMER_ACCOUNTS_ENABLED=false`,
+it does not create, change or sign in to a user account. Setting that flag true restores the
+optional new-account creation and setup-email behavior. An existing email is never signed in to
+or claimed without credentials.
 
 **Files involved:** `server/src/app.js` (global middleware, mounts `/api/orders`), `server/src/modules/orders/order.routes.js` (route + middleware order), `server/src/middleware/auth.middleware.js` (`protect`, `authorize`, `requireVerifiedEmail`), `server/src/middleware/validate.middleware.js` (`validate`), `server/src/modules/orders/order.validation.js` (`placeOrderRules`), `server/src/modules/orders/order.controller.js` (`placeOrder`), `server/src/modules/orders/order.service.js` (`placeOrder`, `placeOrderOnce`, `sendOrderEmail`), `server/src/modules/orders/order.model.js` (schema, pre-validate hook), `server/src/modules/addresses/address.model.js` (`toSnapshot`), `server/src/modules/products/product.model.js` (`reserveStock`), `server/src/modules/coupons/coupon.model.js` (`checkUsable`, `consume`, `calculateDiscount`), `server/src/utils/pricing.js` (`calcTotals`), `server/src/config/env.js` (`PAYMENT_CARD_ENABLED`), `server/src/emails/sendEmail.js` + `server/src/emails/templates.js` (`orderConfirmationTemplate`), `server/src/middleware/error.middleware.js` (error response).

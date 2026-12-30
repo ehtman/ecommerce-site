@@ -7,7 +7,7 @@
  * USED BY: components/product/ProductGrid.jsx.
  * BRANCH 14: the wishlist heart and the "Add to cart" button (see handleAdd/handleWishlist).
  */
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button as UIButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDispatch, useSelector } from 'react-redux';
@@ -16,28 +16,60 @@ import { Heart, ShoppingCart } from 'lucide-react';
 import { discountPercent, thumb } from '../../utils/format';
 import PriceTag from '../common/PriceTag';
 import RatingStars from '../common/RatingStars';
-import { addToCart, selectCartUpdating } from '../../store/slices/cartSlice';
+import { addGuestToCart, addToCart, selectCartUpdating } from '../../store/slices/cartSlice';
+import { selectCurrentUser } from '../../store/slices/authSlice';
+import { setCartDrawerOpen } from '../../store/slices/uiSlice';
 import { selectIsInWishlist, toggleWishlist } from '../../store/slices/wishlistSlice';
 import useCustomerAction from '../../hooks/useCustomerAction';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 
-export default function ProductCard({ product }) {
+export default function ProductCard({
+  product,
+  showPurchaseActions = true,
+  showWishlist = CUSTOMER_ACCOUNTS_ENABLED,
+}) {
   const outOfStock = product.stock <= 0;
   const off = discountPercent(product.price, product.compareAtPrice);
   const link = `/product/${product.slug}`; // slugs are URL-safe, so no encoding is needed
+  const hasCustomerRating = (product.ratingCount ?? 0) > 0;
+  const showSampleRating = !hasCustomerRating && product.sampleRatingCount > 0;
+  const ratingValue = showSampleRating ? product.sampleRatingAverage : product.ratingAverage;
+  const ratingCount = showSampleRating ? product.sampleRatingCount : product.ratingCount;
 
   // ----- branch 14: cart + wishlist -----
   const dispatch = useDispatch();
-  const requireCustomer = useCustomerAction(); // guest → login, admin → toast
+  const navigate = useNavigate();
+  const user = useSelector(selectCurrentUser);
+  const requireCustomer = useCustomerAction(); // admin → toast
   const inWishlist = useSelector(selectIsInWishlist(product._id)); // filled or empty heart
   const updating = useSelector(selectCartUpdating); // a cart request is running
 
   // Add ONE of this product. The server adds it to an existing line (quantities add up) and
   // refuses with a clear message if that would pass 10 or the stock.
   const handleAdd = async () => {
-    if (!requireCustomer()) return;
+    if (user && !requireCustomer()) return;
     try {
-      await dispatch(addToCart({ productId: product._id, quantity: 1 })).unwrap();
+      if (user) {
+        await dispatch(addToCart({ productId: product._id, quantity: 1 })).unwrap();
+      } else {
+        await dispatch(addGuestToCart({ product, quantity: 1 })).unwrap();
+      }
       toast.success('Added to cart');
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (user && !requireCustomer()) return;
+    try {
+      if (user) {
+        await dispatch(addToCart({ productId: product._id, quantity: 1 })).unwrap();
+      } else {
+        await dispatch(addGuestToCart({ product, quantity: 1 })).unwrap();
+      }
+      dispatch(setCartDrawerOpen(false));
+      navigate('/checkout');
     } catch (err) {
       toast.error(err.message);
     }
@@ -78,21 +110,23 @@ export default function ProductCard({ product }) {
             </span>
           )}
           {/* Branch 14: the heart. aria-pressed tells screen readers whether it is "on". */}
-          <UIButton
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={handleWishlist}
-            aria-label={`Save ${product.name} to wishlist`}
-            aria-pressed={inWishlist}
-            className="absolute top-2 right-2 rounded-full bg-white/90 shadow-sm hover:bg-white"
-          >
-            <Heart
-              size={18}
-              aria-hidden="true"
-              className={inWishlist ? 'fill-danger text-danger' : 'text-gray-600'}
-            />
-          </UIButton>
+          {showWishlist && (
+            <UIButton
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={handleWishlist}
+              aria-label={`Save ${product.name} to wishlist`}
+              aria-pressed={inWishlist}
+              className="absolute top-2 right-2 rounded-full bg-white/90 shadow-sm hover:bg-white"
+            >
+              <Heart
+                size={18}
+                aria-hidden="true"
+                className={inWishlist ? 'fill-danger text-danger' : 'text-gray-600'}
+              />
+            </UIButton>
+          )}
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
           {product.brand && (
@@ -104,24 +138,39 @@ export default function ProductCard({ product }) {
               {product.name}
             </Link>
           </h3>
-          <RatingStars value={product.ratingAverage} count={product.ratingCount} size={14} />
+          <RatingStars value={ratingValue} count={ratingCount} size={14} />
+          {showSampleRating && <span className="text-xs text-muted-foreground">Sample rating</span>}
           {/* mt-auto pushes the price to the bottom, so prices line up across a row */}
           <div className="mt-auto pt-2">
             <PriceTag price={product.price} compareAtPrice={product.compareAtPrice} />
           </div>
           {/* Branch 14: disabled when sold out, or while another cart request is running */}
-          <UIButton
-            type="button"
-            onClick={handleAdd}
-            disabled={outOfStock || updating}
-            aria-label={
-              outOfStock ? `${product.name} is out of stock` : `Add ${product.name} to cart`
-            }
-            className="mt-2 min-h-10 font-semibold hover:bg-primary-hover disabled:bg-gray-300 disabled:opacity-100"
-          >
-            <ShoppingCart size={16} aria-hidden="true" />{' '}
-            {outOfStock ? 'Out of stock' : 'Add to cart'}
-          </UIButton>
+          {showPurchaseActions && (
+            <div className="mt-2 flex flex-col gap-2">
+              <UIButton
+                type="button"
+                onClick={handleAdd}
+                disabled={outOfStock || updating}
+                aria-label={
+                  outOfStock ? `${product.name} is out of stock` : `Add ${product.name} to cart`
+                }
+                className="min-h-10 font-semibold hover:bg-primary-hover disabled:bg-gray-300 disabled:opacity-100"
+              >
+                <ShoppingCart size={16} aria-hidden="true" />{' '}
+                {outOfStock ? 'Out of stock' : 'Add to cart'}
+              </UIButton>
+              <UIButton
+                type="button"
+                variant="outline"
+                onClick={handleBuyNow}
+                disabled={outOfStock || updating}
+                aria-label={`Buy ${product.name} now`}
+                className="min-h-10 font-semibold"
+              >
+                Buy now
+              </UIButton>
+            </div>
+          )}
         </div>
       </article>
     </Card>

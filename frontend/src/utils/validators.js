@@ -48,6 +48,11 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const emailOnlySchema = z.object({ email });
+export const loginPasswordSchema = z.object({
+  password: z.string().min(1, 'Password is required'),
+});
+
 // Register: full policy + confirmation (the confirmation is never sent to the server)
 export const registerSchema = z
   .object({ name, email, password, confirmPassword: z.string() })
@@ -130,6 +135,32 @@ export const couponCodeSchema = z
   .min(1, 'Enter a coupon code')
   .toUpperCase()
   .regex(/^[A-Z0-9]{3,20}$/, 'Coupon code must be 3–20 letters or digits');
+
+export const contactSchema = z.object({
+  name: requiredText('Name', 2, 50),
+  email,
+  subject: requiredText('Subject', 3, 100),
+  message: requiredText('Message', 10, 2000),
+});
+
+export const guestCheckoutSchema = z.object({
+  fullName: name,
+  email,
+  phone,
+  addressLine1: requiredText('Address line 1', 5, 120),
+  addressLine2: z.string().trim().max(120, 'Address line 2 must be at most 120 characters').optional(),
+  city: requiredText('City', 2, 50),
+  province: z.enum(PROVINCES, { message: `Province must be one of: ${PROVINCES.join(', ')}` }),
+  postalCode: z.string().trim().regex(/^\d{5}$/, 'Postal code must be 5 digits'),
+  note: z.string().trim().max(300, 'Note must be at most 300 characters').optional(),
+});
+
+export const initialPasswordSchema = z
+  .object({ password, confirmPassword: z.string() })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
 
 // ---------- Reviews (branch 16) ----------
 // Mirrors the server's reviewRules: rating 1–5 (whole stars), optional title ≤ 80,

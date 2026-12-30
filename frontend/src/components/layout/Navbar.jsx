@@ -39,6 +39,7 @@ import { ROLES } from '../../utils/constants';
 import { selectCartCount } from '../../store/slices/cartSlice';
 import { selectWishlistCount } from '../../store/slices/wishlistSlice';
 import { Badge } from '@/components/ui/badge';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 
 // One look for every link in the mobile drawer
 const drawerLink = 'block rounded-md px-3 py-2 hover:bg-muted';
@@ -84,6 +85,7 @@ export default function Navbar() {
   const [accountOpen, setAccountOpen] = useState(false);
 
   const isAdmin = user?.role === ROLES.ADMIN; // `?.` = "optional chaining": no crash when user is null
+  const showAccountMenu = Boolean(user && (isAdmin || CUSTOMER_ACCOUNTS_ENABLED));
   const closeMobile = () => dispatch(setMobileMenu(false));
 
   const handleLogout = async () => {
@@ -116,17 +118,35 @@ export default function Navbar() {
         >
           Shop
         </Link>
+        <Link
+          to="/about"
+          className={cn(buttonVariants({ variant: 'ghost' }), 'hidden lg:inline-flex')}
+        >
+          About
+        </Link>
+        <Link
+          to="/contact"
+          className={cn(buttonVariants({ variant: 'ghost' }), 'hidden lg:inline-flex')}
+        >
+          Contact
+        </Link>
 
         <div className="ml-auto flex items-center gap-1">
-          {/* Branch 14: admins cannot shop, so they get no cart or wishlist. Guests DO see the
-              icons: clicking one sends them to login (ProtectedRoute) and then back here. */}
+          {/* Branch 14: admins cannot shop, so they get no cart or wishlist. */}
           {!isAdmin && (
             <>
-              <IconBadge to="/account/wishlist" icon={Heart} count={wishCount} label="Wishlist" />
+              {CUSTOMER_ACCOUNTS_ENABLED && (
+                <IconBadge
+                  to="/account/wishlist"
+                  icon={Heart}
+                  count={wishCount}
+                  label="Wishlist"
+                />
+              )}
               <IconBadge to="/cart" icon={ShoppingCart} count={cartCount} label="Cart" />
             </>
           )}
-          {user ? (
+          {showAccountMenu ? (
             // modal={false}: the rest of the page stays clickable while the menu is open
             <DropdownMenu open={accountOpen} onOpenChange={setAccountOpen} modal={false}>
               <DropdownMenuTrigger asChild>
@@ -150,7 +170,7 @@ export default function Navbar() {
                   </DropdownMenuItem>
                 )}
                 {/* Branch 15: customers jump straight to their orders */}
-                {!isAdmin && (
+                {!isAdmin && CUSTOMER_ACCOUNTS_ENABLED && (
                   <DropdownMenuItem asChild>
                     <Link to="/account/orders">
                       <Package aria-hidden="true" /> My orders
@@ -162,7 +182,7 @@ export default function Navbar() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
+          ) : !user && CUSTOMER_ACCOUNTS_ENABLED ? (
             <div className="hidden items-center gap-1 sm:flex">
               <Link to="/login" className={buttonVariants({ variant: 'ghost' })}>
                 Login
@@ -174,7 +194,7 @@ export default function Navbar() {
                 Register
               </Link>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -199,8 +219,14 @@ export default function Navbar() {
             <Link to="/shop" onClick={closeMobile} className={cn(drawerLink, 'font-medium')}>
               Shop
             </Link>
+            <Link to="/about" onClick={closeMobile} className={cn(drawerLink, 'font-medium')}>
+              About us
+            </Link>
+            <Link to="/contact" onClick={closeMobile} className={cn(drawerLink, 'font-medium')}>
+              Contact us
+            </Link>
             <Separator className="my-3" />
-            {user ? (
+            {showAccountMenu ? (
               <>
                 <Link
                   to={isAdmin ? '/admin' : '/account/profile'}
@@ -222,7 +248,7 @@ export default function Navbar() {
                   Logout
                 </button>
               </>
-            ) : (
+            ) : !user && CUSTOMER_ACCOUNTS_ENABLED ? (
               <>
                 <Link to="/login" onClick={closeMobile} className={drawerLink}>
                   Login
@@ -231,7 +257,7 @@ export default function Navbar() {
                   Register
                 </Link>
               </>
-            )}
+            ) : null}
           </nav>
         </SheetContent>
       </Sheet>

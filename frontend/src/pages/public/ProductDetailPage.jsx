@@ -11,7 +11,7 @@
  *       throws the old component away and starts a fresh one: the chosen image and quantity
  *       reset to the defaults without any extra code.
  * USED BY: routes/AppRoutes.jsx (public route /product/:slug); ProductCard links here.
- * BRANCH 14: "Add to cart" (with the chosen quantity) and the wishlist button.
+ * BRANCH 14: "Add to cart" and "Buy now" (with the chosen quantity), plus the wishlist button.
  * BRANCH 16: <ReviewSection> (list + write/edit/delete a review). After a review change it
  *       calls reloadProduct(), which re-reads the product WITHOUT the loading skeleton, so the
  *       stars and the review count at the top update and the review section keeps its state.
@@ -35,9 +35,12 @@ import Skeleton from '../../components/common/Skeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ProductGrid from '../../components/product/ProductGrid';
 import ReviewSection from '../../components/product/ReviewSection'; // branch 16
-import { addToCart, selectCartUpdating } from '../../store/slices/cartSlice';
+import { addGuestToCart, addToCart, selectCartUpdating } from '../../store/slices/cartSlice';
+import { selectCurrentUser } from '../../store/slices/authSlice';
+import { setCartDrawerOpen } from '../../store/slices/uiSlice';
 import { selectWishlist, toggleWishlist } from '../../store/slices/wishlistSlice';
 import useCustomerAction from '../../hooks/useCustomerAction';
+import { CUSTOMER_ACCOUNTS_ENABLED } from '../../config/features';
 
 // "In stock" (green), "Only 3 left" (amber) or "Out of stock" (red)
 function StockStatus({ stock }) {
@@ -54,13 +57,17 @@ function ProductDetails({ product, onRatingChange }) {
   const navigate = useNavigate();
 
   const outOfStock = product.stock <= 0;
+  const showSampleRating = !product.ratingCount && product.sampleRatingCount > 0;
+  const ratingValue = showSampleRating ? product.sampleRatingAverage : product.ratingAverage;
+  const ratingCount = showSampleRating ? product.sampleRatingCount : product.ratingCount;
   // BR-04: at most 10 per cart line, and never more than what is in stock
   const maxQty = Math.min(MAX_CART_QTY, product.stock);
   const images = product.images || [];
 
   // ----- branch 14: cart + wishlist -----
   const dispatch = useDispatch();
-  const requireCustomer = useCustomerAction(); // guest → login (and back here), admin → toast
+  const user = useSelector(selectCurrentUser);
+  const requireCustomer = useCustomerAction(); // admin → toast
   const updating = useSelector(selectCartUpdating);
   const { productIds } = useSelector(selectWishlist);
   const inWishlist = productIds.includes(String(product._id));
@@ -68,26 +75,27 @@ function ProductDetails({ product, onRatingChange }) {
   // Send the CHOSEN quantity. The server adds it to what is already in the cart and refuses
   // (with a message we show) if the total would pass 10 or the stock.
   const handleAdd = async () => {
-    if (!requireCustomer()) return;
+    if (user && !requireCustomer()) return;
     try {
-      await dispatch(addToCart({ productId: product._id, quantity: qty })).unwrap();
+      if (user) {
+        await dispatch(addToCart({ productId: product._id, quantity: qty })).unwrap();
+      } else {
+        await dispatch(addGuestToCart({ product, quantity: qty })).unwrap();
+      }
       toast.success('Added to cart');
     } catch (err) {
       toast.error(err.message);
     }
   };
-  const handleCheckout = async () => {
-    if (!requireCustomer()) return;
-
+  const handleBuyNow = async () => {
+    if (user && !requireCustomer()) return;
     try {
-      await dispatch(
-        addToCart({
-          productId: product._id,
-          quantity: qty,
-        })
-      ).unwrap();
-
-      toast.success('Product added to cart');
+      if (user) {
+        await dispatch(addToCart({ productId: product._id, quantity: qty })).unwrap();
+      } else {
+        await dispatch(addGuestToCart({ product, quantity: qty })).unwrap();
+      }
+      dispatch(setCartDrawerOpen(false));
       navigate('/checkout');
     } catch (err) {
       toast.error(err.message);
@@ -159,7 +167,10 @@ function ProductDetails({ product, onRatingChange }) {
           )}
           <h1 className="mt-1 text-2xl sm:text-3xl">{product.name}</h1>
           <div className="mt-2">
-            <RatingStars value={product.ratingAverage} count={product.ratingCount} />
+            <RatingStars value={ratingValue} count={ratingCount} />
+            {showSampleRating && (
+              <p className="text-xs text-muted-foreground">Sample rating from generated previews</p>
+            )}
           </div>
           <div className="mt-4">
             <PriceTag price={product.price} compareAtPrice={product.compareAtPrice} large />
@@ -169,35 +180,36 @@ function ProductDetails({ product, onRatingChange }) {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {/* No quantity to choose when nothing is in stock */}
             {!outOfStock && <QuantitySelector value={qty} max={maxQty} onChange={setQty} />}
-            {/* Branch 14: guests are sent to /login first (useCustomerAction) */}
-            <Button onClick={handleAdd} disabled={outOfStock} loading={updating}>
-              <ShoppingCart size={18} aria-hidden="true" />{' '}
-              {outOfStock ? 'Out of stock' : 'Add to cart'}
-            </Button>
+            <div className="flex min-w-48 flex-col gap-2">
+              <Button onClick={handleAdd} disabled={outOfStock} loading={updating}>
+                <ShoppingCart size={18} aria-hidden="true" />{' '}
+                {outOfStock ? 'Out of stock' : 'Add to cart'}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={handleBuyNow}
+                disabled={outOfStock}
+                loading={updating}
+              >
+                Buy now
+              </Button>
+            </div>
             {/* Branch 14: aria-pressed tells screen readers whether it is "on" */}
-            <Button
-              variant="secondary"
-              onClick={handleWishlist}
-              aria-label="Save to wishlist"
-              aria-pressed={inWishlist}
-            >
-              <Heart
-                size={18}
-                aria-hidden="true"
-                className={inWishlist ? 'fill-danger text-danger' : ''}
-              />
-            </Button>
+            {CUSTOMER_ACCOUNTS_ENABLED && (
+              <Button
+                variant="secondary"
+                onClick={handleWishlist}
+                aria-label="Save to wishlist"
+                aria-pressed={inWishlist}
+              >
+                <Heart
+                  size={18}
+                  aria-hidden="true"
+                  className={inWishlist ? 'fill-danger text-danger' : ''}
+                />
+              </Button>
+            )}
           </div>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button
-              onClick={handleCheckout}
-              disabled={outOfStock}
-              loading={updating}
-            >
-              Checkout
-            </Button>
-          </div>
-
           <div className="mt-8">
             <h2 className="mb-2 text-lg">Description</h2>
             {/* whitespace-pre-line keeps the line breaks the admin typed */}
@@ -259,7 +271,7 @@ export default function ProductDetailPage() {
             if (!ignore)
               setRelated({ slug, list: list.data.filter((p) => p.slug !== slug).slice(0, 4) });
           })
-          .catch(() => { }); // "You may also like" is optional: no error message
+          .catch(() => {}); // "You may also like" is optional: no error message
       })
       .catch((err) => {
         if (!ignore) setResult({ key, product: null, error: err });

@@ -51,4 +51,15 @@ flowchart TD
     F1 --> Z["process ends<br/>exit code 0, or 1 after an error"]
 ```
 
-**Files involved:** `server/package.json` (`seed` script), `server/src/db/scripts/seed.js` (`seedStore`, `seedAdmin`, `findOrCreateCategory`, `MAIN_CATEGORIES`, `SUB_CATEGORIES`, `PRODUCTS`), `server/src/config/env.js` (`MONGO_URI`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`), `server/src/config/constants.js` (`ROLES`, `COUPON_TYPES`), `server/src/modules/models.js` (`User`, `Category`, `Product`, `Coupon`), `server/src/modules/users/user.model.js` (password hashing hook), `server/src/modules/categories/category.model.js` (slug + depth hooks), `server/tests/integration/seed.test.js` (imports `seedStore`).
+## Add sample product reviews
+
+Run `npm run seed:reviews` from the `server` directory to add four generated preview reviews to
+each existing product. The command is idempotent: rerunning it fills missing entries without
+duplicating or overwriting them. It refuses to run in production.
+
+These are explicitly labeled sample content, stored separately from customer reviews, and
+excluded from product rating averages. They do not create user accounts or fake orders. On a
+product page they appear in a separate “Sample reviews” section with a disclosure that they are
+not customer feedback.
+
+**Files involved:** `server/package.json` (`seed`, `seed:reviews` scripts), `server/src/db/scripts/seed.js` (`seedStore` and base catalog data), `server/src/db/scripts/seedReviews.js` (`seedSampleReviews`), `server/src/modules/reviews/sampleReview.model.js` (separate preview-only collection), `server/src/modules/reviews/review.service.js` and `review.controller.js` (public sample endpoint), `server/src/modules/products/product.routes.js` (route), `server/tests/integration/seed.test.js` (idempotency coverage).

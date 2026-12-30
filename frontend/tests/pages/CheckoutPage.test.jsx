@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http } from 'msw';
 import { currentPath, renderApp } from '../helpers/renderWithProviders';
 import { server } from '../msw/server';
-import { customer, loggedInAs, unverifiedCustomer } from '../msw/fixtures';
+import { customer, loggedInAs } from '../msw/fixtures';
 import {
   checkoutStoreHandlers,
   orderFail,
@@ -337,51 +337,6 @@ describe('CheckoutPage – placing the order', () => {
     expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled(); // can retry
   });
 
-  it('403 unverified email: shows the verify notice + banner and blocks the button', async () => {
-    server.use(
-      http.post(orderUrl('/orders'), () =>
-        orderFail(403, 'Please verify your email address before placing an order'),
-      ),
-    );
-    const { user, store } = await openCheckout();
-    await goToReview(user);
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
-    expect(
-      await screen.findByText('Please verify your email address before placing an order'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Please verify your email before placing an order.'),
-    ).toBeInTheDocument();
-    // The layout's yellow banner appears too (it reads the same user flag)
-    expect(screen.getByText(/to place orders\./)).toBeInTheDocument();
-    expect(store.getState().auth.user.isEmailVerified).toBe(false);
-    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
-  });
-
-  it('an unverified customer sees the notice up front and can resend the email', async () => {
-    const bodies = captureBodies('POST', '/orders');
-    const { user } = await openCheckout(unverifiedCustomer);
-    await goToReview(user);
-    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
-    expect(await screen.findByText('Verification email sent')).toBeInTheDocument();
-    expect(bodies).toHaveLength(0);
-  });
-
-  it('shows the resend error (e.g. 429) from the notice', async () => {
-    server.use(
-      http.post(orderUrl('/auth/resend-verification'), () =>
-        orderFail(429, 'Too many requests, please try again later'),
-      ),
-    );
-    const { user } = await openCheckout(unverifiedCustomer);
-    await goToReview(user);
-    await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
-    expect(
-      await screen.findByText('Too many requests, please try again later'),
-    ).toBeInTheDocument();
-  });
-
   it('disables "Place order" when the cart has issues', async () => {
     server.use(
       http.get(orderUrl('/cart'), () =>
@@ -418,8 +373,9 @@ describe('CheckoutPage – placing the order', () => {
 });
 
 describe('CheckoutPage – guard', () => {
-  it('sends a guest to the login page with a redirect back', async () => {
+  it('sends a guest with an empty cart to the cart instead of requiring login', async () => {
     renderApp('/checkout');
-    await waitFor(() => expect(currentPath()).toBe('/login?redirect=%2Fcheckout'));
+    expect(await screen.findByRole('heading', { name: 'Your cart is empty' })).toBeInTheDocument();
+    await waitFor(() => expect(currentPath()).toBe('/cart'));
   });
 });

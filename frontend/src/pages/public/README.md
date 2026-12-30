@@ -9,6 +9,9 @@
 | `NotFoundPage.jsx`      | `*` (and unknown `/admin/*`)                                                       | –                                                                              |
 | `ShopPage.jsx`          | `/shop?keyword=&category=&minPrice=&maxPrice=&rating=&brand=&inStock=&sort=&page=` | `GET /products`, `GET /products/brands`, `GET /categories`                     |
 | `ProductDetailPage.jsx` | `/product/:slug`                                                                   | `GET /products/:slug`, `GET /products?category=` (related)                     |
+| `AboutPage.jsx`          | `/about`                                                                           | –                                                                              |
+| `ContactPage.jsx`        | `/contact`                                                                         | `POST /contact`                                                               |
+| `GuestCheckoutPage.jsx`  | `/checkout` for visitors and customers who have not verified email                 | `POST /orders/guest`                                                          |
 
 The catalog pages (13) are public. Their filters live in the URL: see [concept 12](../../../docs/concepts/12-url-state-and-debouncing.md).
 

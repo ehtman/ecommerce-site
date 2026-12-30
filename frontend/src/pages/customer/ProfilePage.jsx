@@ -38,6 +38,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { ConfirmDialog } from '../../components/common/Modal';
 import PasswordInput from '../../components/auth/PasswordInput';
+import SetInitialPasswordForm from '../../components/auth/SetInitialPasswordForm';
 
 // One "label: value" line of the summary. <dt>/<dd> = a description list (term + details).
 function Row({ label, children }) {
@@ -186,6 +187,18 @@ function PasswordForm({ user }) {
           You sign in with Google, so there is no password to change here. Use &quot;Forgot
           password&quot; on the login page if you want to create one.
         </p>
+      </Card>
+    );
+  }
+
+  if (user.passwordSetupRequired) {
+    return (
+      <Card className="gap-0 p-5">
+        <h2 className="text-lg">Finish setting up your password</h2>
+        <p className="my-3 text-sm text-muted-foreground">
+          You can set a password now to sign in again on another device.
+        </p>
+        <SetInitialPasswordForm />
       </Card>
     );
   }

@@ -21,9 +21,19 @@ const password = {
   description: '8–64 chars, a letter and a number',
 };
 const token = { type: 'string', description: 'Token from the emailed link (?token=…)' };
+const accountsPaused = {
+  description: 'Customer account features are temporarily unavailable',
+  ...json(ref('Error')),
+};
 
 export default {
-  tags: [{ name: 'Auth', description: 'Register, log in, verify email, reset password' }],
+  tags: [
+    {
+      name: 'Auth',
+      description:
+        'Customer auth routes are temporarily paused unless CUSTOMER_ACCOUNTS_ENABLED=true; admin login remains available',
+    },
+  ],
   paths: {
     '/auth/register': {
       post: {
@@ -39,13 +49,14 @@ export default {
           400: err('BadRequest'),
           409: { description: 'Email already registered', ...json(ref('Error')) },
           429: err('TooMany'),
+          503: accountsPaused,
         },
       },
     },
     '/auth/login': {
       post: {
         tags: ['Auth'],
-        summary: 'Log in (customer or admin)',
+        summary: 'Customer login (admin login has its own endpoint)',
         requestBody: body({ email, password }, ['email', 'password']),
         responses: {
           200: { description: 'Logged in', ...json(ref('AuthResult')) },
@@ -53,6 +64,7 @@ export default {
           401: err('Unauthorized'),
           403: { description: 'Account disabled', ...json(ref('Error')) },
           429: err('TooMany'),
+          503: accountsPaused,
         },
       },
     },
@@ -88,6 +100,7 @@ export default {
           401: err('Unauthorized'),
           403: err('Forbidden'),
           500: { description: 'Google login not configured', ...json(ref('Error')) },
+          503: accountsPaused,
         },
       },
     },
@@ -115,7 +128,11 @@ export default {
         tags: ['Auth'],
         summary: 'Verify email with the emailed token',
         requestBody: body({ token }, ['token']),
-        responses: { 200: { description: 'Verified' }, 400: err('BadRequest') },
+        responses: {
+          200: { description: 'Verified' },
+          400: err('BadRequest'),
+          503: accountsPaused,
+        },
       },
     },
     '/auth/resend-verification': {
@@ -128,6 +145,7 @@ export default {
           400: { description: 'Already verified', ...json(ref('Error')) },
           401: err('Unauthorized'),
           429: err('TooMany'),
+          503: accountsPaused,
         },
       },
     },
@@ -140,6 +158,22 @@ export default {
           200: { description: 'OK', ...json(ref('Message')) },
           400: err('BadRequest'),
           429: err('TooMany'),
+          503: accountsPaused,
+        },
+      },
+    },
+    '/auth/password-setup': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Email a setup link to passwordless guest accounts',
+        description:
+          'When customer accounts are enabled, sends a one-time 30-minute link only if the email belongs to an active account that still needs a password. The response is the same for every email to prevent account enumeration.',
+        requestBody: body({ email }, ['email']),
+        responses: {
+          200: { description: 'Generic response', ...json(ref('Message')) },
+          400: err('BadRequest'),
+          429: err('TooMany'),
+          503: accountsPaused,
         },
       },
     },
@@ -151,6 +185,7 @@ export default {
         responses: {
           200: { description: 'Password reset', ...json(ref('Message')) },
           400: err('BadRequest'),
+          503: accountsPaused,
         },
       },
     },

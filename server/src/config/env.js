@@ -37,10 +37,18 @@ const env = {
   // ---------- Auth ----------
   JWT_SECRET: process.env.JWT_SECRET, // signs login tokens – keep it long and secret
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d', // how long a login token is valid
+  // Temporarily pause customer signup/profile features without deleting account data.
+  CUSTOMER_ACCOUNTS_ENABLED:
+    process.env.NODE_ENV === 'test' || process.env.CUSTOMER_ACCOUNTS_ENABLED === 'true',
 
   // ---------- Seed admin (npm run seed:admin) ----------
   ADMIN_NAME: process.env.ADMIN_NAME || 'Store Admin',
   ADMIN_EMAIL: (process.env.ADMIN_EMAIL || 'admin@shopease.pk').toLowerCase(),
+  SUPPORT_EMAIL: (
+    process.env.SUPPORT_EMAIL ||
+    process.env.ADMIN_EMAIL ||
+    'admin@shopease.pk'
+  ).toLowerCase(),
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || 'Admin12345',
 
   // ---------- Email (Mailpit in development) ----------
